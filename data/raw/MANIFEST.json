@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "files": {
+    "hyg": {
+      "filename": "hygdata_v41.csv",
+      "url": "https://raw.githubusercontent.com/astronexus/HYG-Database/main/hyg/CURRENT/hygdata_v41.csv",
+      "downloaded_at": "2026-12-21T09:16:51+00:00",
+      "sha256": "d9f69fd86bbf90a4e4d52b4c5c53eacfa6dfc0bfdef85bfd94f095e0bebe4ebd",
+      "size_bytes": 33932548,
+      "source": "HYG Database v4.1",
+      "license": "CC BY-SA 4.0",
+      "columns_used": [
+        "hip",
+        "proper",
+        "mag",
+        "rarad",
+        "decrad",
+        "con"
+      ]
+    },
+    "constellation_lines": {
+      "filename": "constellationship.fab",
+      "url": "https://raw.githubusercontent.com/Stellarium/stellarium/v0.22.2/skycultures/western/constellationship.fab",
+      "downloaded_at": "2026-12-21T09:16:51+00:00",
+      "sha256": "878d514ebf8974c8c82d78620a4e1edcd77a3c43e241db89841d6c2e92701872",
+      "size_bytes": 8851,
+      "source": "Stellarium",
+      "tag": "v0.22.2",
+      "format": "fab",
+      "license": "GPL-2.0-or-later"
+    }
+  },
+  "updated_at": "2026-12-21T09:16:54+00:00"
+}

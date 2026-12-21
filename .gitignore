@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Ortam
+.venv/
+venv/
+.env
+
+# Editör / OS
+.vscode/
+.idea/
+.DS_Store
+
+# Notebook çıktıları (notebook tarafı ayrı yönetiliyor)
+.ipynb_checkpoints/
+
+# Ham veri: indirilen dosyalar commit edilmez, MANIFEST edilir
+data/raw/*
+!data/raw/MANIFEST.json
+
+# Sentetik veri: seed ile yeniden üretilir
+data/synthetic/*
+!data/synthetic/.gitkeep
