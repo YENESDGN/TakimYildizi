@@ -1,18 +1,36 @@
 # Notebook bulguları — IDE tarafı için öneriler
 
-_Son güncelleme: 2026-12-21 · Kaynak: [`00_veri_kesfi.ipynb`](00_veri_kesfi.ipynb)_
+_Son güncelleme: 2026-12-21 (Faz 1 sonrası) · Kaynak: [`00_veri_kesfi.ipynb`](00_veri_kesfi.ipynb)_
 
 Bu dosya notebook tarafının IDE tarafına geri bildirimidir. Bir faza başlamadan önce okunmalı. "Onay gerekir" olarak işaretlenen maddeler kullanıcı onaylamadan uygulanmaz.
 
 ---
 
-## Faz 1 (katalog) için
+## Faz 1 doğrulaması (notebook 00, bölüm 11)
+
+Faz 1 çıktısı notebook tarafında doğrulandı, düzeltme gerekmiyor:
+- `catalog.json` koordinatları keşif hesaplarıyla en fazla 5·10⁻⁷° farklı. Bu fark JSON'daki yuvarlamadan geliyor. Yıldız ve m ≤ 4 sayıları birebir aynı.
+- `gnomonic_project` / `gnomonic_unproject` gidiş-dönüşü makine hassasiyetinde (10⁻¹³°) tutarlı.
+- Avcı çapraz çarpımı 108,5, yani el yönelimi doğru.
+- `Constellation.project` ve `gnomonic_unproject` ile yeniden merkezleme beklenen sonucu veriyor: 2 adımla 20° eksen kaymasında artık hata çapın %0,11'inin, 30° kaymada %1,4'ünün altında.
+- `ScoreParams` ağırlıklarının adlandırılmış alanlara ayrılması notebook tarafı için uygun. Taramalarda notebook ağırlıkların toplamını hep 1 tutacak; bu yüzden `min_score` eşiğinin ölçeği değişmiyor ve IDE tarafında ek bir değişiklik gerekmiyor.
+
+## Faz 2 için açık noktalar
+
+- **`invariant_tol`:** Öneri hâlâ 0.02 (aşağıdaki tablo). Bu bir varsayılan değer değişikliği, spesifikasyon değişikliği değil. HANDOFF'ta kullanıcı kararı bekliyor olarak duruyor.
+- **`min_side_px` birimi (HANDOFF §7'deki açık soru):** Önerim, `recognize` fonksiyonuna varsayılanı olan bir anahtar kelime argümanı eklemek: `recognize(stars, catalog, params, scale: float = 1.0)`.
+  - `pipeline.run`, `DetectionResult.scale` değerini bu argümana geçirir.
+  - Filtre orijinal px üzerinde `min_side_px / scale` olarak uygulanır.
+  - Sentetik nokta kümeleri zaten çalışma çözünürlüğünde üretildiği için `scale = 1.0` ile çalışır.
+  - Mevcut çağrıları bozmayan bir eklemedir; değişiklik günlüğüne yazılmalı.
+
+## Faz 1 (katalog) için — uygulandı
 
 - **Ham veri doğrulandı.** İki dosyanın sha256 değeri `MANIFEST.json` ile uyuşuyor. 10 şablondaki bütün HIP numaraları HYG'de bulunuyor, HYG `con` değerleri takımyıldızlarıyla tutarlı ve şablonlar arasında ortak yıldız yok.
 - **İzdüşüm konvansiyonu doğru.** $x=-\xi,\ y=-\eta$ ile Avcı için $(\text{Bel}-\text{Bet}) \times (\text{Rig}-\text{Bet}) = 108{,}5 > 0$ çıkıyor. El yönelimi testi bu işareti beklemeli.
 - **`match_mag_limit = 4.0` uygun.** m ≤ 4,0 olan yıldız sayıları: Ori 10, UMa 17, Cas 5, Cyg 9, Leo 9, Sco 12, Gem 12, Tau 10, Per 10, Boo 8.
 - **Kraliçe (Cas) yalnızca 5 yıldızdan oluşuyor.** `min_inliers = 4` ile yanlış pozitife en yatkın şablon bu. Faz 2'den sonra notebook'ta boş alan testinde ayrıca ölçülecek.
-- **Onay gerekir (aşağıdaki öneri 1 kabul edilirse):** `catalog.json` içindeki her yıldıza `ra_deg` ve `dec_deg` alanları eklenmeli. Faz 1'de eklemek, sonradan eklemekten çok daha ucuz.
+- **Uygulandı:** `catalog.json` içindeki her yıldıza `ra_deg` ve `dec_deg` alanları eklendi (öneri 1'in gereği).
 
 ## Faz 2 (eşleştirme) için — varsayılan değer önerileri (spesifikasyon değişikliği değil)
 
@@ -24,7 +42,7 @@ Bu dosya notebook tarafının IDE tarafına geri bildirimidir. Bir faza başlama
 
 Maliyet notu: `invariant_tol = 0.02` ile rastgele 25 noktalı bir görüntü yaklaşık 12 bin ham eşleşme üretiyor. Takımyıldızı başına `max_hypotheses = 300` sınırı bunu en fazla 3 bin doğrulamaya indiriyor.
 
-## Spesifikasyon değişikliği önerileri — onay gerekir
+## Spesifikasyon değişikliği önerileri — onaylandı (IDE_PROMPT §13, 2026-12-21)
 
 ### 1. Yeniden merkezleme ile doğrulama (önemli)
 
@@ -52,7 +70,7 @@ Spesifikasyondaki `r_frac = 0.04` ile bu durum, merkez dışındaki takımyıld�
 |---|---|---|---|
 | 10° | ≤ %6,4 | ≤ %0,17 | ≤ %0,01 |
 | 20° | ≤ %14,9 | ≤ %0,95 | ≤ %0,11 |
-| 30° | ≤ %25,3 | ≤ %6,1 | ≤ %0,90 |
+| 30° | ≤ %25,3 | ≤ %6,1 | ≤ %1,4 |
 
 **Gerekenler:**
 - `catalog.json`: her yıldıza `ra_deg` ve `dec_deg` alanları.
