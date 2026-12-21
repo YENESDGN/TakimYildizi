@@ -1,0 +1,1875 @@
+{
+ "version": 1,
+ "built_at": "2026-12-21T10:24:10+00:00",
+ "sources": {
+  "hyg": {
+   "filename": "hygdata_v41.csv",
+   "url": "https://raw.githubusercontent.com/astronexus/HYG-Database/main/hyg/CURRENT/hygdata_v41.csv",
+   "downloaded_at": "2026-12-21T09:16:51+00:00",
+   "sha256": "d9f69fd86bbf90a4e4d52b4c5c53eacfa6dfc0bfdef85bfd94f095e0bebe4ebd",
+   "source": "HYG Database v4.1",
+   "license": "CC BY-SA 4.0"
+  },
+  "constellation_lines": {
+   "filename": "constellationship.fab",
+   "url": "https://raw.githubusercontent.com/Stellarium/stellarium/v0.22.2/skycultures/western/constellationship.fab",
+   "downloaded_at": "2026-12-21T09:16:51+00:00",
+   "sha256": "878d514ebf8974c8c82d78620a4e1edcd77a3c43e241db89841d6c2e92701872",
+   "source": "Stellarium",
+   "tag": "v0.22.2",
+   "format": "fab",
+   "license": "GPL-2.0-or-later"
+  }
+ },
+ "params": {
+  "match_mag_limit": 4.0
+ },
+ "constellations": [
+  {
+   "abbr": "Ori",
+   "name_tr": "Avcı",
+   "name_en": "Orion",
+   "center_ra_deg": 82.890307,
+   "center_dec_deg": 6.730054,
+   "stars": [
+    {
+     "hip": 24436,
+     "name": "Rigel",
+     "mag": 0.18,
+     "ra_deg": 78.634468,
+     "dec_deg": -8.20164,
+     "x": 4.36776,
+     "y": 15.303133,
+     "use_for_matching": true
+    },
+    {
+     "hip": 27989,
+     "name": "Betelgeuse",
+     "mag": 0.45,
+     "ra_deg": 88.792938,
+     "dec_deg": 7.407063,
+     "x": -5.874108,
+     "y": -0.716085,
+     "use_for_matching": true
+    },
+    {
+     "hip": 25336,
+     "name": "Bellatrix",
+     "mag": 1.64,
+     "ra_deg": 81.282763,
+     "dec_deg": 6.349702,
+     "x": 1.598129,
+     "y": 0.377878,
+     "use_for_matching": true
+    },
+    {
+     "hip": 26311,
+     "name": "Alnilam",
+     "mag": 1.69,
+     "ra_deg": 84.053389,
+     "dec_deg": -1.20192,
+     "x": -1.174221,
+     "y": 7.983291,
+     "use_for_matching": true
+    },
+    {
+     "hip": 26727,
+     "name": "Alnitak",
+     "mag": 1.74,
+     "ra_deg": 85.189696,
+     "dec_deg": -1.942572,
+     "x": -2.325904,
+     "y": 8.741074,
+     "use_for_matching": true
+    },
+    {
+     "hip": 27366,
+     "name": "Saiph",
+     "mag": 2.07,
+     "ra_deg": 86.93912,
+     "dec_deg": -9.669605,
+     "x": -4.167713,
+     "y": 16.888488,
+     "use_for_matching": true
+    },
+    {
+     "hip": 25930,
+     "name": "Mintaka",
+     "mag": 2.25,
+     "ra_deg": 83.001669,
+     "dec_deg": -0.299092,
+     "x": -0.112205,
+     "y": 7.064625,
+     "use_for_matching": true
+    },
+    {
+     "hip": 22449,
+     "name": "Tabit",
+     "mag": 3.19,
+     "ra_deg": 72.460036,
+     "dec_deg": 6.961276,
+     "x": 10.466875,
+     "y": -0.34701,
+     "use_for_matching": true
+    },
+    {
+     "hip": 26207,
+     "name": "Meissa",
+     "mag": 3.39,
+     "ra_deg": 83.784488,
+     "dec_deg": 9.934158,
+     "x": -0.882223,
+     "y": -3.208638,
+     "use_for_matching": true
+    },
+    {
+     "hip": 22549,
+     "name": null,
+     "mag": 3.68,
+     "ra_deg": 72.801516,
+     "dec_deg": 5.605104,
+     "x": 10.145758,
+     "y": 1.037607,
+     "use_for_matching": true
+    },
+    {
+     "hip": 28614,
+     "name": null,
+     "mag": 4.12,
+     "ra_deg": 90.595827,
+     "dec_deg": 9.647276,
+     "x": -7.651228,
+     "y": -3.006208,
+     "use_for_matching": false
+    },
+    {
+     "hip": 22509,
+     "name": null,
+     "mag": 4.35,
+     "ra_deg": 72.653007,
+     "dec_deg": 8.900176,
+     "x": 10.227393,
+     "y": -2.312999,
+     "use_for_matching": false
+    },
+    {
+     "hip": 27913,
+     "name": null,
+     "mag": 4.39,
+     "ra_deg": 88.595786,
+     "dec_deg": 20.276174,
+     "x": -5.522191,
+     "y": -13.902377,
+     "use_for_matching": false
+    },
+    {
+     "hip": 29038,
+     "name": null,
+     "mag": 4.42,
+     "ra_deg": 91.89302,
+     "dec_deg": 14.768472,
+     "x": -8.861419,
+     "y": -8.271174,
+     "use_for_matching": false
+    },
+    {
+     "hip": 29426,
+     "name": null,
+     "mag": 4.45,
+     "ra_deg": 92.984983,
+     "dec_deg": 14.208765,
+     "x": -9.968678,
+     "y": -7.73944,
+     "use_for_matching": false
+    },
+    {
+     "hip": 23123,
+     "name": null,
+     "mag": 4.47,
+     "ra_deg": 74.637091,
+     "dec_deg": 1.714016,
+     "x": 8.338687,
+     "y": 5.010829,
+     "use_for_matching": false
+    },
+    {
+     "hip": 28716,
+     "name": null,
+     "mag": 4.64,
+     "ra_deg": 90.979937,
+     "dec_deg": 20.138452,
+     "x": -7.85691,
+     "y": -13.855297,
+     "use_for_matching": false
+    },
+    {
+     "hip": 22845,
+     "name": null,
+     "mag": 4.64,
+     "ra_deg": 73.723864,
+     "dec_deg": 10.150833,
+     "x": 9.114544,
+     "y": -3.553849,
+     "use_for_matching": false
+    },
+    {
+     "hip": 29434,
+     "name": null,
+     "mag": 4.95,
+     "ra_deg": 93.013664,
+     "dec_deg": 16.130406,
+     "x": -9.955865,
+     "y": -9.733944,
+     "use_for_matching": false
+    },
+    {
+     "hip": 22730,
+     "name": null,
+     "mag": 5.33,
+     "ra_deg": 73.344886,
+     "dec_deg": 2.508225,
+     "x": 9.650987,
+     "y": 4.194127,
+     "use_for_matching": false
+    }
+   ],
+   "lines": [
+    [
+     4,
+     3
+    ],
+    [
+     3,
+     6
+    ],
+    [
+     18,
+     14
+    ],
+    [
+     18,
+     16
+    ],
+    [
+     16,
+     12
+    ],
+    [
+     14,
+     13
+    ],
+    [
+     13,
+     12
+    ],
+    [
+     14,
+     10
+    ],
+    [
+     10,
+     1
+    ],
+    [
+     1,
+     4
+    ],
+    [
+     4,
+     5
+    ],
+    [
+     5,
+     0
+    ],
+    [
+     0,
+     6
+    ],
+    [
+     6,
+     2
+    ],
+    [
+     2,
+     8
+    ],
+    [
+     8,
+     1
+    ],
+    [
+     2,
+     7
+    ],
+    [
+     7,
+     9
+    ],
+    [
+     9,
+     19
+    ],
+    [
+     19,
+     15
+    ],
+    [
+     7,
+     11
+    ],
+    [
+     11,
+     17
+    ],
+    [
+     13,
+     10
+    ]
+   ]
+  },
+  {
+   "abbr": "UMa",
+   "name_tr": "Büyükayı",
+   "name_en": "Ursa Major",
+   "center_ra_deg": 162.607926,
+   "center_dec_deg": 54.905586,
+   "stars": [
+    {
+     "hip": 62956,
+     "name": "Alioth",
+     "mag": 1.76,
+     "ra_deg": 193.507075,
+     "dec_deg": 55.959821,
+     "x": -17.261612,
+     "y": -5.008252,
+     "use_for_matching": true
+    },
+    {
+     "hip": 54061,
+     "name": "Dubhe",
+     "mag": 1.81,
+     "ra_deg": 165.932322,
+     "dec_deg": 61.751033,
+     "x": -1.584588,
+     "y": -6.919003,
+     "use_for_matching": true
+    },
+    {
+     "hip": 67301,
+     "name": "Alkaid",
+     "mag": 1.85,
+     "ra_deg": 206.885314,
+     "dec_deg": 49.313265,
+     "x": -29.340057,
+     "y": -3.484677,
+     "use_for_matching": true
+    },
+    {
+     "hip": 65378,
+     "name": "Mizar",
+     "mag": 2.23,
+     "ra_deg": 200.98121,
+     "dec_deg": 54.925362,
+     "x": -22.009797,
+     "y": -6.287827,
+     "use_for_matching": true
+    },
+    {
+     "hip": 53910,
+     "name": "Merak",
+     "mag": 2.34,
+     "ra_deg": 165.46016,
+     "dec_deg": 56.382427,
+     "x": -1.579626,
+     "y": -1.509927,
+     "use_for_matching": true
+    },
+    {
+     "hip": 58001,
+     "name": "Phecda",
+     "mag": 2.41,
+     "ra_deg": 178.457517,
+     "dec_deg": 53.69476,
+     "x": -9.388707,
+     "y": 0.157548,
+     "use_for_matching": true
+    },
+    {
+     "hip": 54539,
+     "name": null,
+     "mag": 3.0,
+     "ra_deg": 167.415929,
+     "dec_deg": 44.498487,
+     "x": -3.487786,
+     "y": 10.418737,
+     "use_for_matching": true
+    },
+    {
+     "hip": 50801,
+     "name": "Tania Australis",
+     "mag": 3.06,
+     "ra_deg": 155.582318,
+     "dec_deg": 41.499516,
+     "x": 5.413753,
+     "y": 13.429817,
+     "use_for_matching": true
+    },
+    {
+     "hip": 44127,
+     "name": "Talitha",
+     "mag": 3.12,
+     "ra_deg": 134.802422,
+     "dec_deg": 48.041826,
+     "x": 18.840475,
+     "y": 3.403811,
+     "use_for_matching": true
+    },
+    {
+     "hip": 46853,
+     "name": null,
+     "mag": 3.17,
+     "ra_deg": 143.21572,
+     "dec_deg": 51.6773,
+     "x": 12.059688,
+     "y": 1.612567,
+     "use_for_matching": true
+    },
+    {
+     "hip": 59774,
+     "name": "Megrez",
+     "mag": 3.32,
+     "ra_deg": 183.856289,
+     "dec_deg": 57.032617,
+     "x": -11.552993,
+     "y": -3.947443,
+     "use_for_matching": true
+    },
+    {
+     "hip": 41704,
+     "name": "Muscida",
+     "mag": 3.35,
+     "ra_deg": 127.566466,
+     "dec_deg": 60.718169,
+     "x": 17.046888,
+     "y": -10.550867,
+     "use_for_matching": true
+    },
+    {
+     "hip": 50372,
+     "name": "Tania Borealis",
+     "mag": 3.45,
+     "ra_deg": 154.274282,
+     "dec_deg": 42.914365,
+     "x": 6.24589,
+     "y": 11.852673,
+     "use_for_matching": true
+    },
+    {
+     "hip": 44471,
+     "name": "Alkaphrah",
+     "mag": 3.57,
+     "ra_deg": 135.906404,
+     "dec_deg": 47.156525,
+     "x": 18.444233,
+     "y": 4.557588,
+     "use_for_matching": true
+    },
+    {
+     "hip": 46733,
+     "name": null,
+     "mag": 3.65,
+     "ra_deg": 142.881801,
+     "dec_deg": 63.061861,
+     "x": 8.989316,
+     "y": -9.619391,
+     "use_for_matching": true
+    },
+    {
+     "hip": 57399,
+     "name": "Taiyangshou",
+     "mag": 3.69,
+     "ra_deg": 176.512722,
+     "dec_deg": 47.779406,
+     "x": -9.432032,
+     "y": 6.304762,
+     "use_for_matching": true
+    },
+    {
+     "hip": 48319,
+     "name": null,
+     "mag": 3.78,
+     "ra_deg": 147.748,
+     "dec_deg": 59.038735,
+     "x": 7.65503,
+     "y": -4.998611,
+     "use_for_matching": true
+    },
+    {
+     "hip": 48402,
+     "name": null,
+     "mag": 4.55,
+     "ra_deg": 148.02649,
+     "dec_deg": 54.064332,
+     "x": 8.55937,
+     "y": -0.045435,
+     "use_for_matching": false
+    }
+   ],
+   "lines": [
+    [
+     2,
+     3
+    ],
+    [
+     3,
+     0
+    ],
+    [
+     0,
+     10
+    ],
+    [
+     10,
+     1
+    ],
+    [
+     1,
+     4
+    ],
+    [
+     4,
+     5
+    ],
+    [
+     5,
+     10
+    ],
+    [
+     5,
+     15
+    ],
+    [
+     15,
+     6
+    ],
+    [
+     6,
+     12
+    ],
+    [
+     6,
+     7
+    ],
+    [
+     4,
+     17
+    ],
+    [
+     17,
+     9
+    ],
+    [
+     9,
+     13
+    ],
+    [
+     9,
+     8
+    ],
+    [
+     17,
+     16
+    ],
+    [
+     16,
+     11
+    ],
+    [
+     11,
+     14
+    ],
+    [
+     14,
+     1
+    ]
+   ]
+  },
+  {
+   "abbr": "Cas",
+   "name_tr": "Kraliçe",
+   "name_en": "Cassiopeia",
+   "center_ra_deg": 14.846949,
+   "center_dec_deg": 60.362593,
+   "stars": [
+    {
+     "hip": 4427,
+     "name": "Cih",
+     "mag": 2.15,
+     "ra_deg": 14.17715,
+     "dec_deg": 60.71674,
+     "x": 0.327621,
+     "y": -0.355822,
+     "use_for_matching": true
+    },
+    {
+     "hip": 3179,
+     "name": "Schedar",
+     "mag": 2.24,
+     "ra_deg": 10.126736,
+     "dec_deg": 56.537331,
+     "x": 2.607974,
+     "y": 3.741084,
+     "use_for_matching": true
+    },
+    {
+     "hip": 746,
+     "name": "Caph",
+     "mag": 2.28,
+     "ra_deg": 2.293312,
+     "dec_deg": 59.14978,
+     "x": 6.426466,
+     "y": 0.606014,
+     "use_for_matching": true
+    },
+    {
+     "hip": 6686,
+     "name": "Ruchbah",
+     "mag": 2.66,
+     "ra_deg": 21.453235,
+     "dec_deg": 60.235283,
+     "x": -3.27771,
+     "y": -0.036905,
+     "use_for_matching": true
+    },
+    {
+     "hip": 8886,
+     "name": "Segin",
+     "mag": 3.35,
+     "ra_deg": 28.598759,
+     "dec_deg": 63.670101,
+     "x": -6.0895,
+     "y": -3.970417,
+     "use_for_matching": true
+    }
+   ],
+   "lines": [
+    [
+     4,
+     3
+    ],
+    [
+     3,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     2
+    ]
+   ]
+  },
+  {
+   "abbr": "Cyg",
+   "name_tr": "Kuğu",
+   "name_en": "Cygnus",
+   "center_ra_deg": 305.026324,
+   "center_dec_deg": 39.759182,
+   "stars": [
+    {
+     "hip": 102098,
+     "name": "Deneb",
+     "mag": 1.25,
+     "ra_deg": 310.357976,
+     "dec_deg": 45.280338,
+     "x": -3.772474,
+     "y": -5.663701,
+     "use_for_matching": true
+    },
+    {
+     "hip": 100453,
+     "name": "Sadr",
+     "mag": 2.23,
+     "ra_deg": 305.557089,
+     "dec_deg": 40.256679,
+     "x": -0.405076,
+     "y": -0.498723,
+     "use_for_matching": true
+    },
+    {
+     "hip": 102488,
+     "name": "Aljanah",
+     "mag": 2.48,
+     "ra_deg": 311.552666,
+     "dec_deg": 33.970256,
+     "x": -5.4511,
+     "y": 5.634155,
+     "use_for_matching": true
+    },
+    {
+     "hip": 97165,
+     "name": "Fawaris",
+     "mag": 2.86,
+     "ra_deg": 296.243613,
+     "dec_deg": 45.13081,
+     "x": 6.238957,
+     "y": -5.728477,
+     "use_for_matching": true
+    },
+    {
+     "hip": 95947,
+     "name": "Albireo",
+     "mag": 3.05,
+     "ra_deg": 292.680338,
+     "dec_deg": 27.959681,
+     "x": 11.234551,
+     "y": 11.38719,
+     "use_for_matching": true
+    },
+    {
+     "hip": 104732,
+     "name": null,
+     "mag": 3.21,
+     "ra_deg": 318.234106,
+     "dec_deg": 30.226916,
+     "x": -11.677644,
+     "y": 8.931061,
+     "use_for_matching": true
+    },
+    {
+     "hip": 95853,
+     "name": null,
+     "mag": 3.76,
+     "ra_deg": 292.426464,
+     "dec_deg": 51.729779,
+     "x": 8.007179,
+     "y": -12.857313,
+     "use_for_matching": true
+    },
+    {
+     "hip": 94779,
+     "name": null,
+     "mag": 3.8,
+     "ra_deg": 289.275604,
+     "dec_deg": 53.368459,
+     "x": 9.720337,
+     "y": -14.981284,
+     "use_for_matching": true
+    },
+    {
+     "hip": 98110,
+     "name": null,
+     "mag": 3.89,
+     "ra_deg": 299.076568,
+     "dec_deg": 35.083424,
+     "x": 4.8929,
+     "y": 4.539528,
+     "use_for_matching": true
+    },
+    {
+     "hip": 107310,
+     "name": null,
+     "mag": 4.49,
+     "ra_deg": 326.035651,
+     "dec_deg": 28.742632,
+     "x": -19.226508,
+     "y": 9.407819,
+     "use_for_matching": false
+    }
+   ],
+   "lines": [
+    [
+     7,
+     6
+    ],
+    [
+     6,
+     3
+    ],
+    [
+     3,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     2,
+     5
+    ],
+    [
+     5,
+     9
+    ],
+    [
+     1,
+     8
+    ],
+    [
+     8,
+     4
+    ]
+   ]
+  },
+  {
+   "abbr": "Leo",
+   "name_tr": "Aslan",
+   "name_en": "Leo",
+   "center_ra_deg": 158.115414,
+   "center_dec_deg": 19.424331,
+   "stars": [
+    {
+     "hip": 49669,
+     "name": "Regulus",
+     "mag": 1.36,
+     "ra_deg": 152.092974,
+     "dec_deg": 11.967207,
+     "x": 5.961484,
+     "y": 7.433937,
+     "use_for_matching": true
+    },
+    {
+     "hip": 50583,
+     "name": "Algieba",
+     "mag": 2.01,
+     "ra_deg": 154.993096,
+     "dec_deg": 19.841489,
+     "x": 2.939458,
+     "y": -0.444358,
+     "use_for_matching": true
+    },
+    {
+     "hip": 57632,
+     "name": "Denebola",
+     "mag": 2.14,
+     "ra_deg": 177.264947,
+     "dec_deg": 14.57206,
+     "x": -19.230587,
+     "y": 4.044812,
+     "use_for_matching": true
+    },
+    {
+     "hip": 54872,
+     "name": "Zosma",
+     "mag": 2.56,
+     "ra_deg": 168.527065,
+     "dec_deg": 20.523717,
+     "x": -9.842159,
+     "y": -1.413963,
+     "use_for_matching": true
+    },
+    {
+     "hip": 47908,
+     "name": "Ras Elased Australis",
+     "mag": 2.97,
+     "ra_deg": 146.462814,
+     "dec_deg": 23.774255,
+     "x": 10.813911,
+     "y": -4.804425,
+     "use_for_matching": true
+    },
+    {
+     "hip": 54879,
+     "name": "Chertan",
+     "mag": 3.33,
+     "ra_deg": 168.560027,
+     "dec_deg": 15.42957,
+     "x": -10.190764,
+     "y": 3.752832,
+     "use_for_matching": true
+    },
+    {
+     "hip": 50335,
+     "name": "Adhafera",
+     "mag": 3.43,
+     "ra_deg": 154.172566,
+     "dec_deg": 23.417311,
+     "x": 3.631492,
+     "y": -4.049256,
+     "use_for_matching": true
+    },
+    {
+     "hip": 49583,
+     "name": null,
+     "mag": 3.48,
+     "ra_deg": 151.833134,
+     "dec_deg": 16.762664,
+     "x": 6.042571,
+     "y": 2.567842,
+     "use_for_matching": true
+    },
+    {
+     "hip": 48455,
+     "name": "Rasalas",
+     "mag": 3.88,
+     "ra_deg": 148.190964,
+     "dec_deg": 26.006951,
+     "x": 9.049408,
+     "y": -6.958541,
+     "use_for_matching": true
+    }
+   ],
+   "lines": [
+    [
+     2,
+     5
+    ],
+    [
+     5,
+     0
+    ],
+    [
+     0,
+     7
+    ],
+    [
+     7,
+     1
+    ],
+    [
+     1,
+     3
+    ],
+    [
+     3,
+     2
+    ],
+    [
+     1,
+     6
+    ],
+    [
+     6,
+     8
+    ],
+    [
+     8,
+     4
+    ],
+    [
+     3,
+     5
+    ]
+   ]
+  },
+  {
+   "abbr": "Sco",
+   "name_tr": "Akrep",
+   "name_en": "Scorpius",
+   "center_ra_deg": 252.738261,
+   "center_dec_deg": -34.248268,
+   "stars": [
+    {
+     "hip": 80763,
+     "name": "Antares",
+     "mag": 1.06,
+     "ra_deg": 247.351923,
+     "dec_deg": -26.432002,
+     "x": 4.877423,
+     "y": -7.762031,
+     "use_for_matching": true
+    },
+    {
+     "hip": 85927,
+     "name": "Shaula",
+     "mag": 1.62,
+     "ra_deg": 263.402172,
+     "dec_deg": -37.103821,
+     "x": -8.564058,
+     "y": 3.340695,
+     "use_for_matching": true
+    },
+    {
+     "hip": 86228,
+     "name": "Sargas",
+     "mag": 1.86,
+     "ra_deg": 264.329705,
+     "dec_deg": -42.997824,
+     "x": -8.626793,
+     "y": 9.422392,
+     "use_for_matching": true
+    },
+    {
+     "hip": 82396,
+     "name": "Larawag",
+     "mag": 2.29,
+     "ra_deg": 252.5412,
+     "dec_deg": -34.293232,
+     "x": 0.162806,
+     "y": 0.045122,
+     "use_for_matching": true
+    },
+    {
+     "hip": 78401,
+     "name": "Dschubba",
+     "mag": 2.29,
+     "ra_deg": 240.083361,
+     "dec_deg": -22.62171,
+     "x": 12.057433,
+     "y": -11.263771,
+     "use_for_matching": true
+    },
+    {
+     "hip": 86670,
+     "name": null,
+     "mag": 2.39,
+     "ra_deg": 265.621983,
+     "dec_deg": -39.029983,
+     "x": -10.123038,
+     "y": 5.515121,
+     "use_for_matching": true
+    },
+    {
+     "hip": 78820,
+     "name": "Acrab",
+     "mag": 2.56,
+     "ra_deg": 241.359295,
+     "dec_deg": -19.805453,
+     "x": 11.158884,
+     "y": -14.367722,
+     "use_for_matching": true
+    },
+    {
+     "hip": 81266,
+     "name": "Paikauhale",
+     "mag": 2.82,
+     "ra_deg": 248.970643,
+     "dec_deg": -28.216016,
+     "x": 3.341286,
+     "y": -6.002391,
+     "use_for_matching": true
+    },
+    {
+     "hip": 78265,
+     "name": "Fang",
+     "mag": 2.89,
+     "ra_deg": 239.712973,
+     "dec_deg": -26.114105,
+     "x": 11.943417,
+     "y": -7.583019,
+     "use_for_matching": true
+    },
+    {
+     "hip": 87073,
+     "name": null,
+     "mag": 2.99,
+     "ra_deg": 266.896172,
+     "dec_deg": -40.126997,
+     "x": -10.984203,
+     "y": 6.783207,
+     "use_for_matching": true
+    },
+    {
+     "hip": 82514,
+     "name": "Xamidimura",
+     "mag": 3.0,
+     "ra_deg": 252.96764,
+     "dec_deg": -38.04738,
+     "x": -0.181034,
+     "y": 3.804913,
+     "use_for_matching": true
+    },
+    {
+     "hip": 84143,
+     "name": null,
+     "mag": 3.32,
+     "ra_deg": 258.038286,
+     "dec_deg": -43.239189,
+     "x": -3.913729,
+     "y": 9.19109,
+     "use_for_matching": true
+    },
+    {
+     "hip": 82671,
+     "name": null,
+     "mag": 4.7,
+     "ra_deg": 253.498862,
+     "dec_deg": -42.362025,
+     "x": -0.567706,
+     "y": 8.170998,
+     "use_for_matching": false
+    }
+   ],
+   "lines": [
+    [
+     1,
+     5
+    ],
+    [
+     5,
+     9
+    ],
+    [
+     9,
+     2
+    ],
+    [
+     2,
+     11
+    ],
+    [
+     11,
+     12
+    ],
+    [
+     12,
+     10
+    ],
+    [
+     10,
+     3
+    ],
+    [
+     3,
+     7
+    ],
+    [
+     7,
+     0
+    ],
+    [
+     0,
+     4
+    ],
+    [
+     0,
+     8
+    ],
+    [
+     0,
+     6
+    ]
+   ]
+  },
+  {
+   "abbr": "Gem",
+   "name_tr": "İkizler",
+   "name_en": "Gemini",
+   "center_ra_deg": 105.028255,
+   "center_dec_deg": 24.034731,
+   "stars": [
+    {
+     "hip": 37826,
+     "name": "Pollux",
+     "mag": 1.16,
+     "ra_deg": 116.329162,
+     "dec_deg": 28.026199,
+     "x": -10.093378,
+     "y": -4.468314,
+     "use_for_matching": true
+    },
+    {
+     "hip": 36850,
+     "name": "Castor",
+     "mag": 1.58,
+     "ra_deg": 113.649517,
+     "dec_deg": 31.888276,
+     "x": -7.42729,
+     "y": -8.20165,
+     "use_for_matching": true
+    },
+    {
+     "hip": 31681,
+     "name": "Alhena",
+     "mag": 1.93,
+     "ra_deg": 99.427921,
+     "dec_deg": 16.399252,
+     "x": 5.434866,
+     "y": 7.605281,
+     "use_for_matching": true
+    },
+    {
+     "hip": 30343,
+     "name": "Tejat",
+     "mag": 2.87,
+     "ra_deg": 95.740101,
+     "dec_deg": 22.513586,
+     "x": 8.641394,
+     "y": 1.252625,
+     "use_for_matching": true
+    },
+    {
+     "hip": 32246,
+     "name": "Mebsuta",
+     "mag": 3.06,
+     "ra_deg": 100.983026,
+     "dec_deg": 25.131124,
+     "x": 3.667485,
+     "y": -1.151544,
+     "use_for_matching": true
+    },
+    {
+     "hip": 29655,
+     "name": "Propus",
+     "mag": 3.31,
+     "ra_deg": 93.719417,
+     "dec_deg": 22.506799,
+     "x": 10.556473,
+     "y": 1.128058,
+     "use_for_matching": true
+    },
+    {
+     "hip": 32362,
+     "name": "Alzirr",
+     "mag": 3.35,
+     "ra_deg": 101.32236,
+     "dec_deg": 12.895591,
+     "x": 3.686216,
+     "y": 11.254511,
+     "use_for_matching": true
+    },
+    {
+     "hip": 35550,
+     "name": "Wasat",
+     "mag": 3.5,
+     "ra_deg": 110.030743,
+     "dec_deg": 21.98232,
+     "x": -4.6509,
+     "y": 1.977191,
+     "use_for_matching": true
+    },
+    {
+     "hip": 37740,
+     "name": null,
+     "mag": 3.57,
+     "ra_deg": 116.111898,
+     "dec_deg": 24.397993,
+     "x": -10.189297,
+     "y": -0.771649,
+     "use_for_matching": true
+    },
+    {
+     "hip": 35350,
+     "name": null,
+     "mag": 3.58,
+     "ra_deg": 109.523249,
+     "dec_deg": 16.540383,
+     "x": -4.353481,
+     "y": 7.488321,
+     "use_for_matching": true
+    },
+    {
+     "hip": 33018,
+     "name": null,
+     "mag": 3.6,
+     "ra_deg": 103.197244,
+     "dec_deg": 33.961254,
+     "x": 1.542093,
+     "y": -10.041023,
+     "use_for_matching": true
+    },
+    {
+     "hip": 36046,
+     "name": null,
+     "mag": 3.78,
+     "ra_deg": 111.431689,
+     "dec_deg": 27.79808,
+     "x": -5.693646,
+     "y": -3.917625,
+     "use_for_matching": true
+    },
+    {
+     "hip": 34088,
+     "name": "Mekbuda",
+     "mag": 4.01,
+     "ra_deg": 106.027217,
+     "dec_deg": 20.570297,
+     "x": -0.937056,
+     "y": 3.465786,
+     "use_for_matching": false
+    },
+    {
+     "hip": 36962,
+     "name": null,
+     "mag": 4.06,
+     "ra_deg": 113.980621,
+     "dec_deg": 26.895741,
+     "x": -8.041364,
+     "y": -3.148514,
+     "use_for_matching": false
+    },
+    {
+     "hip": 30883,
+     "name": null,
+     "mag": 4.13,
+     "ra_deg": 97.240779,
+     "dec_deg": 20.212133,
+     "x": 7.359992,
+     "y": 3.654818,
+     "use_for_matching": false
+    },
+    {
+     "hip": 28734,
+     "name": null,
+     "mag": 4.16,
+     "ra_deg": 91.030062,
+     "dec_deg": 23.263341,
+     "x": 13.059152,
+     "y": 0.138161,
+     "use_for_matching": false
+    },
+    {
+     "hip": 34693,
+     "name": null,
+     "mag": 4.41,
+     "ra_deg": 107.784889,
+     "dec_deg": 30.245163,
+     "x": -2.396731,
+     "y": -6.264088,
+     "use_for_matching": false
+    }
+   ],
+   "lines": [
+    [
+     2,
+     12
+    ],
+    [
+     12,
+     7
+    ],
+    [
+     7,
+     9
+    ],
+    [
+     9,
+     6
+    ],
+    [
+     7,
+     13
+    ],
+    [
+     13,
+     8
+    ],
+    [
+     13,
+     0
+    ],
+    [
+     13,
+     11
+    ],
+    [
+     11,
+     16
+    ],
+    [
+     16,
+     1
+    ],
+    [
+     16,
+     10
+    ],
+    [
+     16,
+     4
+    ],
+    [
+     4,
+     14
+    ],
+    [
+     4,
+     3
+    ],
+    [
+     3,
+     5
+    ],
+    [
+     5,
+     15
+    ]
+   ]
+  },
+  {
+   "abbr": "Tau",
+   "name_tr": "Boğa",
+   "name_en": "Taurus",
+   "center_ra_deg": 66.952417,
+   "center_dec_deg": 18.611592,
+   "stars": [
+    {
+     "hip": 21421,
+     "name": "Aldebaran",
+     "mag": 0.87,
+     "ra_deg": 68.980154,
+     "dec_deg": 16.509301,
+     "x": -1.946152,
+     "y": 2.09344,
+     "use_for_matching": true
+    },
+    {
+     "hip": 25428,
+     "name": "Elnath",
+     "mag": 1.65,
+     "ra_deg": 81.572964,
+     "dec_deg": 28.60745,
+     "x": -13.255158,
+     "y": -10.925252,
+     "use_for_matching": true
+    },
+    {
+     "hip": 26451,
+     "name": "Tianguan",
+     "mag": 2.97,
+     "ra_deg": 84.41119,
+     "dec_deg": 21.142549,
+     "x": -16.730292,
+     "y": -3.460077,
+     "use_for_matching": true
+    },
+    {
+     "hip": 20894,
+     "name": "Chamukuy",
+     "mag": 3.4,
+     "ra_deg": 67.165576,
+     "dec_deg": 15.870883,
+     "x": -0.205269,
+     "y": 2.742697,
+     "use_for_matching": true
+    },
+    {
+     "hip": 18724,
+     "name": null,
+     "mag": 3.41,
+     "ra_deg": 60.170066,
+     "dec_deg": 12.490347,
+     "x": 6.687811,
+     "y": 6.058441,
+     "use_for_matching": true
+    },
+    {
+     "hip": 20889,
+     "name": "Ain",
+     "mag": 3.53,
+     "ra_deg": 67.154149,
+     "dec_deg": 19.180431,
+     "x": -0.190543,
+     "y": -0.568969,
+     "use_for_matching": true
+    },
+    {
+     "hip": 15900,
+     "name": null,
+     "mag": 3.61,
+     "ra_deg": 51.203309,
+     "dec_deg": 9.02887,
+     "x": 16.151733,
+     "y": 9.317548,
+     "use_for_matching": true
+    },
+    {
+     "hip": 17847,
+     "name": "Atlas",
+     "mag": 3.62,
+     "ra_deg": 57.29059,
+     "dec_deg": 24.053415,
+     "x": 8.930979,
+     "y": -5.76729,
+     "use_for_matching": true
+    },
+    {
+     "hip": 20205,
+     "name": "Prima Hyadum",
+     "mag": 3.65,
+     "ra_deg": 64.948338,
+     "dec_deg": 15.627642,
+     "x": 1.933301,
+     "y": 2.977529,
+     "use_for_matching": true
+    },
+    {
+     "hip": 20455,
+     "name": "Secunda Hyadum",
+     "mag": 3.77,
+     "ra_deg": 65.733709,
+     "dec_deg": 17.542514,
+     "x": 1.162383,
+     "y": 1.065475,
+     "use_for_matching": true
+    },
+    {
+     "hip": 21881,
+     "name": null,
+     "mag": 4.27,
+     "ra_deg": 70.561257,
+     "dec_deg": 22.956926,
+     "x": -3.33618,
+     "y": -4.394796,
+     "use_for_matching": false
+    },
+    {
+     "hip": 20648,
+     "name": null,
+     "mag": 4.3,
+     "ra_deg": 66.372419,
+     "dec_deg": 17.92791,
+     "x": 0.551892,
+     "y": 0.682854,
+     "use_for_matching": false
+    }
+   ],
+   "lines": [
+    [
+     1,
+     10
+    ],
+    [
+     10,
+     5
+    ],
+    [
+     0,
+     2
+    ],
+    [
+     8,
+     9
+    ],
+    [
+     8,
+     4
+    ],
+    [
+     4,
+     6
+    ],
+    [
+     0,
+     5
+    ],
+    [
+     0,
+     3
+    ],
+    [
+     3,
+     8
+    ],
+    [
+     5,
+     11
+    ],
+    [
+     11,
+     9
+    ],
+    [
+     9,
+     7
+    ]
+   ]
+  },
+  {
+   "abbr": "Per",
+   "name_tr": "Perseus",
+   "name_en": "Perseus",
+   "center_ra_deg": 51.840414,
+   "center_dec_deg": 42.455486,
+   "stars": [
+    {
+     "hip": 15863,
+     "name": "Mirfak",
+     "mag": 1.79,
+     "ra_deg": 51.080677,
+     "dec_deg": 49.86118,
+     "x": 0.493884,
+     "y": -7.449737,
+     "use_for_matching": true
+    },
+    {
+     "hip": 14576,
+     "name": "Algol",
+     "mag": 2.09,
+     "ra_deg": 47.042213,
+     "dec_deg": 40.955648,
+     "x": 3.627777,
+     "y": 1.40052,
+     "use_for_matching": true
+    },
+    {
+     "hip": 18246,
+     "name": null,
+     "mag": 2.84,
+     "ra_deg": 58.533004,
+     "dec_deg": 31.883635,
+     "x": -5.792978,
+     "y": 10.511482,
+     "use_for_matching": true
+    },
+    {
+     "hip": 18532,
+     "name": null,
+     "mag": 2.9,
+     "ra_deg": 59.463452,
+     "dec_deg": 40.010215,
+     "x": -5.856081,
+     "y": 2.195696,
+     "use_for_matching": true
+    },
+    {
+     "hip": 14328,
+     "name": null,
+     "mag": 2.91,
+     "ra_deg": 46.199127,
+     "dec_deg": 53.50644,
+     "x": 3.42033,
+     "y": -11.328095,
+     "use_for_matching": true
+    },
+    {
+     "hip": 17358,
+     "name": null,
+     "mag": 3.01,
+     "ra_deg": 55.731233,
+     "dec_deg": 47.787551,
+     "x": -2.626527,
+     "y": -5.413877,
+     "use_for_matching": true
+    },
+    {
+     "hip": 14354,
+     "name": null,
+     "mag": 3.32,
+     "ra_deg": 46.29405,
+     "dec_deg": 38.840274,
+     "x": 4.333587,
+     "y": 3.488107,
+     "use_for_matching": true
+    },
+    {
+     "hip": 13268,
+     "name": "Miram",
+     "mag": 3.77,
+     "ra_deg": 42.674177,
+     "dec_deg": 55.895496,
+     "x": 5.290485,
+     "y": -14.053112,
+     "use_for_matching": true
+    },
+    {
+     "hip": 17448,
+     "name": "Atik",
+     "mag": 3.84,
+     "ra_deg": 56.079713,
+     "dec_deg": 32.288248,
+     "x": -3.643954,
+     "y": 10.202125,
+     "use_for_matching": true
+    },
+    {
+     "hip": 18614,
+     "name": "Menkib",
+     "mag": 3.98,
+     "ra_deg": 59.741253,
+     "dec_deg": 35.791033,
+     "x": -6.468979,
+     "y": 6.431634,
+     "use_for_matching": true
+    },
+    {
+     "hip": 13254,
+     "name": null,
+     "mag": 4.22,
+     "ra_deg": 42.645951,
+     "dec_deg": 38.318644,
+     "x": 7.255688,
+     "y": 3.781357,
+     "use_for_matching": false
+    }
+   ],
+   "lines": [
+    [
+     8,
+     2
+    ],
+    [
+     2,
+     9
+    ],
+    [
+     9,
+     3
+    ],
+    [
+     3,
+     5
+    ],
+    [
+     5,
+     0
+    ],
+    [
+     0,
+     4
+    ],
+    [
+     4,
+     7
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     6
+    ],
+    [
+     6,
+     10
+    ]
+   ]
+  },
+  {
+   "abbr": "Boo",
+   "name_tr": "Çoban",
+   "name_en": "Boötes",
+   "center_ra_deg": 217.616962,
+   "center_dec_deg": 26.437482,
+   "stars": [
+    {
+     "hip": 69673,
+     "name": "Arcturus",
+     "mag": -0.05,
+     "ra_deg": 213.915456,
+     "dec_deg": 19.18241,
+     "x": 3.528027,
+     "y": 7.256337,
+     "use_for_matching": true
+    },
+    {
+     "hip": 72105,
+     "name": "Izar",
+     "mag": 2.35,
+     "ra_deg": 221.246755,
+     "dec_deg": 27.074222,
+     "x": -3.235245,
+     "y": -0.683428,
+     "use_for_matching": true
+    },
+    {
+     "hip": 67927,
+     "name": "Muphrid",
+     "mag": 2.68,
+     "ra_deg": 208.671169,
+     "dec_deg": 18.397717,
+     "x": 8.628092,
+     "y": 7.877818,
+     "use_for_matching": true
+    },
+    {
+     "hip": 71075,
+     "name": "Seginus",
+     "mag": 3.04,
+     "ra_deg": 218.019543,
+     "dec_deg": 38.308253,
+     "x": -0.322807,
+     "y": -12.044308,
+     "use_for_matching": true
+    },
+    {
+     "hip": 74666,
+     "name": null,
+     "mag": 3.46,
+     "ra_deg": 228.875638,
+     "dec_deg": 33.314833,
+     "x": -9.554382,
+     "y": -7.431569,
+     "use_for_matching": true
+    },
+    {
+     "hip": 73555,
+     "name": "Nekkar",
+     "mag": 3.49,
+     "ra_deg": 225.48654,
+     "dec_deg": 40.390566,
+     "x": -6.197675,
+     "y": -14.520255,
+     "use_for_matching": true
+    },
+    {
+     "hip": 71053,
+     "name": null,
+     "mag": 3.57,
+     "ra_deg": 217.957496,
+     "dec_deg": 30.371437,
+     "x": -0.294498,
+     "y": -3.940592,
+     "use_for_matching": true
+    },
+    {
+     "hip": 71795,
+     "name": null,
+     "mag": 3.78,
+     "ra_deg": 220.287295,
+     "dec_deg": 13.7283,
+     "x": -2.660813,
+     "y": 12.906723,
+     "use_for_matching": true
+    },
+    {
+     "hip": 67459,
+     "name": null,
+     "mag": 4.05,
+     "ra_deg": 207.369346,
+     "dec_deg": 15.797905,
+     "x": 10.121164,
+     "y": 10.51219,
+     "use_for_matching": false
+    }
+   ],
+   "lines": [
+    [
+     7,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     4
+    ],
+    [
+     4,
+     5
+    ],
+    [
+     5,
+     3
+    ],
+    [
+     3,
+     6
+    ],
+    [
+     6,
+     0
+    ],
+    [
+     0,
+     2
+    ],
+    [
+     2,
+     8
+    ]
+   ]
+  }
+ ]
+}

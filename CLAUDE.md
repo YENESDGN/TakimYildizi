@@ -1,10 +1,12 @@
 # CLAUDE.md — Takımyıldızı Tanıma Sistemi
 
-Tam spesifikasyon: [docs/IDE_PROMPT.md](docs/IDE_PROMPT.md). Bu dosya kalıcı kuralların özetidir; çelişki olursa IDE_PROMPT geçerlidir.
+Tam spesifikasyon: [docs/IDE_PROMPT.md](docs/IDE_PROMPT.md) (onaylanmış değişiklikler §13'te). Bu dosya kalıcı kuralların özetidir; çelişki olursa IDE_PROMPT geçerlidir.
+
+**Her fazdan önce [notebooks/FINDINGS.md](notebooks/FINDINGS.md) oku** (notebook tarafının geri bildirimi; `notebooks` dalından gelir). "Onay gerekir" maddeleri kullanıcı onayı olmadan uygulanmaz.
 
 ## İş bölümü
 - IDE tarafı: `core/`, `scripts/`, `tests/`, `api/`, `web/`.
-- **`notebooks/` klasörüne dokunma** — ayrı yönetiliyor; içinde sadece README.md var.
+- **`notebooks/` klasörüne dokunma** — notebook tarafı (`notebooks` dalı) yönetiyor; IDE tarafı sadece okur.
 - Teslim sözleşmesi (güncel ve tutarlı tutulacak): public API, `data/catalog.json`, `results/*.csv` (+ `*_params.json`), `docs/HANDOFF.md`.
 
 ## İlkeler
@@ -21,7 +23,7 @@ Tam spesifikasyon: [docs/IDE_PROMPT.md](docs/IDE_PROMPT.md). Bu dosya kalıcı k
 `core/models.py`:
 - `Star(x, y, flux, area, peak, saturated)` — x, y orijinal px; flux arka planı çıkarılmış toplam.
 - `DetectionResult(stars: list[Star] (akıya göre azalan), scale: float, debug: dict[str, np.ndarray] | None)`
-- `MatchResult(status "ok"|"unknown", abbr, confidence, score, breakdown{weighted_inliers, residual, brightness_corr, votes}, transform 2×3 şablon→görüntü | None, matches[{template_idx, star_idx, residual_px}], candidates[{abbr, score}] ilk 3, n_detected, n_inliers, timing_ms)`
+- `MatchResult(status "ok"|"unknown", abbr, confidence, score, breakdown{weighted_inliers, residual, brightness_corr, votes}, transform 2×3 şablon→görüntü | None, matches[{template_idx, star_idx, residual_px}], candidates[{abbr, score}] ilk 3, n_detected, n_inliers, timing_ms, tangent_ra_deg, tangent_dec_deg)` — transform, (tangent_ra_deg, tangent_dec_deg) merkezli izdüşüme göredir (§13.1).
 
 Fonksiyonlar (imza değişirse HANDOFF değişiklik günlüğüne yaz):
 - `core.catalog.load_catalog(path) -> Catalog`

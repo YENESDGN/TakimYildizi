@@ -296,3 +296,25 @@ Her faz sonunda güncel tut:
 - **Doyum:** satüre parlak yıldızlarda akı sıralaması bozulur; eşitlikte alan.
 - **Katalog dışı cisimler:** gezegen, uçak, uydu → sahte yıldız; eşleştirici aykırı noktalara dayanıklı olmalı.
 - **`medianBlur`:** büyük çekirdek yalnızca 8-bit görüntüde.
+
+---
+
+## 13. Onaylanmış spesifikasyon değişiklikleri
+
+Kaynak: [`notebooks/FINDINGS.md`](../notebooks/FINDINGS.md). Kullanıcı onayı: 2026-12-21. Bu bölüm önceki bölümlerle çelişirse bu bölüm geçerlidir.
+
+### 13.1 Yeniden merkezleme ile doğrulama (FINDINGS öneri 1)
+Telefon fotoğrafı optik eksene göre gnomonik izdüşümdür; takımyıldızı merkez dışındaysa şablon–görüntü ilişkisi benzerlik değil homografidir. Benzerlik dönüşümü (4 SD) korunur, şablon optik eksene göre yeniden izdüşürülür:
+1. **Ön doğrulama** (tüm hipotezler): benzerlik dönüşümü + geniş yarıçap `r_frac_coarse` (0.15) ile ön eşleşme sayımı.
+2. **Yeniden merkezleme** (takımyıldızı başına en iyi `recenter_top_k` (3) hipotez): görüntü merkezini ters dönüşümle şablon düzlemine taşı → ters gnomonik ile $(\alpha_c, \delta_c)$ → şablonu bu noktaya göre yeniden izdüşür → benzerliği yeniden kestir; `recenter_iters` (2) kez.
+3. **Son doğrulama:** dar yarıçap `r_frac` (0.04) ile eşleşme ve puan (bölüm 5.3 adım 4–6, 5.4).
+
+Gerekenler:
+- `catalog.json`: her yıldıza `ra_deg`, `dec_deg`.
+- `core/catalog.py`: ters gnomonik izdüşüm (ileri izdüşümle aynı konvansiyon).
+- `MatchParams`: `r_frac_coarse`, `recenter_top_k`, `recenter_iters`.
+- `MatchResult`: `tangent_ra_deg`, `tangent_dec_deg` (dönüşümün uygulandığı şablonun izdüşüm merkezi). `transform`, bu noktaya göre izdüşürülmüş şablondan görüntüye dönüşümdür; `render.py` çizgileri aynı izdüşümle çizer.
+- Varsayım: görüntü merkezi = optik eksen (kırpılmış görsellerde düzeltme kısmidir).
+
+### 13.2 `min_side_px` filtresi (FINDINGS öneri 2)
+Görüntü üçgenlerinde en kısa kenar, çalışma çözünürlüğünde `min_side_px`'ten (30; tarama 0–60) kısaysa üçgen atılır. Yalnızca görüntü tarafına uygulanır, katalog üçgenlerine uygulanmaz.

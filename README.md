@@ -24,6 +24,15 @@ python scripts/download_data.py --force  # yeniden indir
 
 İndirilen her dosyanın URL'si, indirme tarihi ve sha256 özeti `data/raw/MANIFEST.json` dosyasına yazılır. Ham dosyalar git'e eklenmez.
 
+## Katalog
+
+```bash
+python scripts/build_catalog.py                  # data/raw/ → data/catalog.json
+python scripts/build_catalog.py --mag-limit 4.5  # eşleştirmede daha sönük yıldızlar da kullanılsın
+```
+
+`data/catalog.json` git'e eklidir; ham veri değişmedikçe yeniden üretmek gerekmez.
+
 ## Testler
 
 ```bash
