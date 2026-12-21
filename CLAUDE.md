@@ -45,7 +45,39 @@ Fonksiyonlar (imza değişirse HANDOFF değişiklik günlüğüne yaz):
 - **`medianBlur`:** büyük çekirdek yalnızca 8-bit görüntüde.
 
 ## Çalışma şekli
-- Fazlar sırayla (0–6). Her faz sonunda: `pytest` → `docs/HANDOFF.md` güncelle → `feat(faz-N): ...` commit. **Push yapma.**
+- Fazlar sırayla (0–6). Her faz sonunda: `pytest` → `docs/HANDOFF.md` güncelle → `feat(faz-N): ...` commit. **Faz bitince dur ve kullanıcıya raporla**; bir sonraki faza kullanıcı "geç" deyince başla.
+- **Push yalnızca kullanıcı isteyince.** `origin` HTTPS kimlik doğrulaması çalışmıyor; SSH ile: `git push git@github.com:YENESDGN/TakimYildizi.git main`.
+- Notebook tarafının commit'leri `notebooks` dalındadır. Çekmek için: `git fetch git@github.com:YENESDGN/TakimYildizi.git notebooks` → yalnızca `notebooks/` değişmiş mi kontrol et → `git merge --ff-only FETCH_HEAD`.
 - Çıkış kriteri tutmazsa: HANDOFF'a yaz; bağımlı faz varsa dur ve kullanıcıya sor. Sayı uydurma, testi gevşetme.
 - Spesifikasyondan sapma (veri biçimi, public API, algoritma adımı) gerekiyorsa kendi başına değiştirme; gerekçesiyle kullanıcıya sor.
 - Komutlar: `.venv/bin/python ...`, `.venv/bin/pytest`.
+
+## Durum ve alınan kararlar (ayrıntı: docs/HANDOFF.md)
+
+| Faz | Durum | Commit |
+|---|---|---|
+| 0 Repo, `download_data.py` | bitti | `96ec0b2` |
+| 1 Katalog, izdüşüm, config, models | bitti | `4317ef4` |
+| 2 Üçgenler, eşleştirme, puanlama, `make_point_set` | kısmen: top-1 %81, hedef %90 tutmadı | `3309740` |
+| 3 Tespit, `render_star_field`, `make_synthetic.py` | açık | |
+| 4–6 Pipeline/çizim/evaluate, API, web | açık | |
+
+Kullanıcının onayladığı spesifikasyon değişiklikleri (IDE_PROMPT §13):
+- **§13.1 Yeniden merkezleme:** katalog yıldızlarına `ra_deg`/`dec_deg`; `gnomonic_unproject`; `r_frac_coarse`, `recenter_top_k`, `recenter_iters`; `MatchResult.tangent_ra_deg/dec_deg`. `render.py` çizgileri teğet noktasına göre yeniden izdüşümle çizmeli (Faz 4).
+- **§13.2 `min_side_px`:** yalnızca görüntü üçgenlerine uygulanır, çalışma px cinsinden.
+- **§13.3 `recognize(..., *, image_size=None, scale=1.0)`:** `pipeline.run` bu ikisini `DetectionResult`'tan geçirmeli (Faz 4).
+- **§13.4 Fiziksel kamera modeli:** `make_point_set` optik eksen = görüntü merkezi varsayımıyla üretir. `render_star_field` (Faz 3) de bununla tutarlı olmalı.
+- **§13.5 `invariant_tol` = 0.02.**
+
+Kendi verdiğim, HANDOFF'a yazılan uygulama kararları:
+- `ScoreParams` ağırlıkları adlandırılmış alanlar: `w_inliers`, `w_residual`, `w_brightness`, `w_votes`. Ek parametreler: `min_matches_for_corr`, `n_candidates`.
+- `ScoreParams.rank_eligible_first` (varsayılan **False**, spesifikasyon davranışı): yalnızca tarama için var.
+- 3 noktalı hipotezler kapalı form en küçük kareler benzerliğiyle (vektörel) kestirilir; yeniden merkezleme ve son yeniden kestirme `cv2.estimateAffinePartial2D` ile (LMEDS / RANSAC) yapılır.
+- `breakdown` dört terimi ağırlıksız tutar (S = Σ w·terim) ve ham değer anahtarları ekler. "unknown" durumunda `abbr`, `transform`, `tangent_*` alanları `None`, `matches` boş; puan alanları en iyi adayın değerlerini taşır.
+- Katalog üçgenleri `Catalog.cache` içinde parametre anahtarıyla saklanır.
+
+Açık sorun (kullanıcı kararı bekliyor): puan formülü rastlantısal 4–5 inlier'ı gerçek eşleşmeden ayıramıyor. Ayrıntılar:
+- Eşik taramasıyla çözülmüyor.
+- En zayıf sınıflar Boo (Arcturus) ve Cas (5 yıldız); oy terimi UMa'yı kayırıyor.
+- Formül değişikliği kullanıcı onayı gerektirir. Öneriler HANDOFF §7'de.
+- `test_top1_accuracy_point_sets` bilerek kırmızı bırakıldı; gevşetme.
