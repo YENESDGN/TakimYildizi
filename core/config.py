@@ -102,6 +102,10 @@ class ScoreParams(_ParamsMixin):
     """Below this best score the result is 'unknown'."""
     n_candidates: int = 3
     """Number of candidates reported."""
+    rank_eligible_first: bool = False
+    """If True, hypotheses/candidates with n_inliers >= min_inliers rank above those without
+    (then by S). False = rank by S alone (literal §5.4). Not in the spec; exposed for sweeps
+    (see docs/HANDOFF.md §7: raises top-1 but sharply lowers the empty-field 'unknown' rate)."""
 
 
 @dataclass(frozen=True)
@@ -118,8 +122,8 @@ class MatchParams(_ParamsMixin):
     min_side_px: float = 30.0
     """Image triangles whose shortest side (working-resolution px) is below this are discarded (§13.2)."""
     # --- hypotheses ---
-    invariant_tol: float = 0.015
-    """KD-tree query radius in invariant space."""
+    invariant_tol: float = 0.02
+    """KD-tree query radius in invariant space (spec 0.015; 0.02 per notebooks/FINDINGS.md, user-approved)."""
     max_hypotheses: int = 300
     """Best hypotheses kept per constellation (by invariant distance)."""
     # --- verification ---

@@ -54,7 +54,7 @@ def test_spec_defaults():
     d, m, s = DetectionParams(), MatchParams(), ScoreParams()
     assert (d.max_side, d.bg_ksize, d.denoise_sigma, d.k_mad, d.top_n) == (1600, 51, 1.0, 4.0, 25)
     assert (d.min_area, d.max_area_frac, d.max_elongation, d.saturation_level) == (2, 0.002, 3.0, 250.0)
-    assert (m.invariant_tol, m.min_angle_deg, m.ambiguity_tol, m.max_hypotheses) == (0.015, 10.0, 0.02, 300)
+    assert (m.invariant_tol, m.min_angle_deg, m.ambiguity_tol, m.max_hypotheses) == (0.02, 10.0, 0.02, 300)
     assert (m.r_min_px, m.r_frac) == (3.0, 0.04)
     assert (m.r_frac_coarse, m.recenter_top_k, m.recenter_iters, m.min_side_px) == (0.15, 3, 2, 30.0)  # §13
     assert (s.w_inliers, s.w_residual, s.w_brightness, s.w_votes) == (0.4, 0.2, 0.2, 0.2)

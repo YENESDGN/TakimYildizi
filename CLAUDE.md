@@ -29,7 +29,7 @@ Fonksiyonlar (imza değişirse HANDOFF değişiklik günlüğüne yaz):
 - `core.catalog.load_catalog(path) -> Catalog`
 - `core.detection.detect_stars(image_bgr, params: DetectionParams, debug=False) -> DetectionResult`
   - debug görüntüleri: `gray, background, subtracted, denoised, mask, components_overlay`
-- `core.matching.recognize(stars, catalog, params: MatchParams) -> MatchResult`
+- `core.matching.recognize(stars, catalog, params: MatchParams, *, image_size=None, scale=1.0) -> MatchResult` (§13.3)
 - `core.pipeline.run(image_bgr, catalog, params: PipelineParams, debug=False) -> (DetectionResult, MatchResult)`
 - `core.render.render_result(image_bgr, match, catalog, params: RenderParams) -> np.ndarray`
 - `core.synthetic.make_point_set(...)`, `core.synthetic.render_star_field(...)`

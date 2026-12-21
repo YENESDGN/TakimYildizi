@@ -318,3 +318,14 @@ Gerekenler:
 
 ### 13.2 `min_side_px` filtresi (FINDINGS öneri 2)
 Görüntü üçgenlerinde en kısa kenar, çalışma çözünürlüğünde `min_side_px`'ten (30; tarama 0–60) kısaysa üçgen atılır. Yalnızca görüntü tarafına uygulanır, katalog üçgenlerine uygulanmaz.
+
+### 13.3 `recognize` imzası (kullanıcı onayı: 2026-12-21)
+`core.matching.recognize(stars, catalog, params: MatchParams, *, image_size=None, scale=1.0) -> MatchResult`
+- `image_size` (genişlik, yükseklik; orijinal px): görüntü merkezi = optik eksen (§13.1). `None` ise yeniden merkezleme atlanır.
+- `scale`: `DetectionResult.scale`; `min_side_px` (§13.2) orijinal px'te `min_side_px / scale` olarak uygulanır. `pipeline.run` her ikisini de geçirir.
+
+### 13.4 Sentetik nokta kümesi: fiziksel kamera modeli (kullanıcı onayı: 2026-12-21)
+`make_point_set` yıldızları optik eksen T'ye göre gnomonik izdüşürür; T görüntü merkezine düşer, takımyıldızının karedeki yeri T ile merkez arasındaki açıdan gelir (`offset_deg` anahtar kelime argümanı; `None` = rastgele kare içi konum). Böylece "görüntü merkezi = optik eksen" varsayımıyla tutarlıdır ve eksen dışı bozulma gerçekçidir.
+
+### 13.5 `invariant_tol` varsayılanı (kullanıcı onayı: 2026-12-21)
+0.015 → 0.02 (FINDINGS).

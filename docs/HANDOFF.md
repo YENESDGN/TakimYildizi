@@ -2,7 +2,7 @@
 
 Bu dosya notebook tarafının tek bilgi kaynağıdır. Her faz sonunda güncellenir. Notebook tarafının geri bildirimi: [`notebooks/FINDINGS.md`](../notebooks/FINDINGS.md).
 
-_Son güncelleme: 2026-12-21 (Faz 1)_
+_Son güncelleme: 2026-12-21 (Faz 2)_
 
 ## 1. Durum
 
@@ -10,13 +10,16 @@ _Son güncelleme: 2026-12-21 (Faz 1)_
 |---|---|---|---|
 | 0 | Repo iskeleti, `download_data.py` | **bitti** | 2026-12-21 |
 | 1 | Katalog (`build_catalog.py`, `catalog.py`, `config.py`, `models.py`) | **bitti** | 2026-12-21 |
-| 2 | Üçgen eşleştirme, puanlama, `make_point_set` (+ §13 yeniden merkezleme, `min_side_px`) | açık | |
+| 2 | Üçgen eşleştirme, puanlama, `make_point_set` (+ §13 yeniden merkezleme, `min_side_px`) | **kısmen**: testler çalışıyor ve doğruluk raporlandı; top-1 hedefi (≥ %90) tutmadı, ölçülen %81 (bkz. §6, §7) | 2026-12-21 |
 | 3 | Yıldız tespiti, `render_star_field`, `make_synthetic.py` | açık | |
 | 4 | Pipeline, çizim, `evaluate.py` | açık | |
 | 5 | API | açık | |
 | 6 | Web arayüzü | açık | |
 
-**Notebook tarafı şu an ne yapabilir:** `load_catalog()` ile şablonları yükleyip çizebilir. `Constellation.project(ra0, dec0)` ve `gnomonic_unproject` ile yeniden merkezleme deneyleri yapabilir. Parametre nesnelerini oluşturup `to_dict()` / `from_dict()` ile JSON'a yazıp okuyabilir. Eşleştirici henüz yok (Faz 2).
+**Notebook tarafı şu an ne yapabilir:**
+- Katalog: `load_catalog()`, izdüşüm fonksiyonları, `Constellation.project` (Faz 1).
+- **Nokta kümesi düzeyinde eşleştirme deneyleri (Faz 2):** `make_point_set` / `make_random_point_set` ile veri üretilir, `recognize(..., image_size=...)` ile tanınır. `MatchParams` / `ScoreParams` taraması, sağlamlık eğrileri, eksen kayması deneyleri ve boş alan yanlış pozitif oranı ölçülebilir. **Öncelik §7'deki puanlama sorunu.**
+- Görüntü tespiti henüz yok (Faz 3).
 
 ## 2. Kurulum ve çalıştırma
 
@@ -64,9 +67,66 @@ Tipler:
   - `transform`: (`tangent_ra_deg`, `tangent_dec_deg`) noktasına göre izdüşürülmüş şablondan görüntüye 2×3 benzerlik dönüşümü.
   - `matches[].template_idx`: `Constellation.stars` listesine indekstir.
 
+### `core.matching`
+
+```python
+recognize(stars: list[Star], catalog: Catalog, params: MatchParams, *,
+          image_size: tuple[int, int] | None = None, scale: float = 1.0) -> MatchResult
+```
+- `image_size`: (genişlik, yükseklik), orijinal px. Görüntü merkezi optik eksen kabul edilir ve yeniden merkezleme (§13.1) için gereklidir. **`None` verilirse yeniden merkezleme atlanır.**
+- `scale`: `DetectionResult.scale`. `min_side_px` filtresi orijinal px üzerinde `min_side_px / scale` olarak uygulanır. Nokta kümeleri için 1.0.
+- Akış:
+  1. Görüntü üçgenleri, `min_side_px` filtresinden sonra katalog KD-tree'sinde sorgulanır.
+  2. Yönelimi tutarlı her eşleşme bir hipotez ve takımyıldızına bir oy sayılır. Takımyıldızı başına en iyi `max_hypotheses` hipotez tutulur.
+  3. Ön doğrulama vektörel yapılır: 3 köşeden en küçük kareler benzerliği kurulur, `r_frac_coarse` içinde kalan farklı yıldızlar sayılır.
+  4. Takımyıldızı başına en iyi `recenter_top_k` hipotez yeniden merkezlenir; her adımda `cv2.estimateAffinePartial2D` (LMEDS) ile dönüşüm yeniden kestirilir.
+  5. Dar yarıçap `r` ile son eşleşme yapılır, tüm eşleşmelerle bir kez `cv2.estimateAffinePartial2D` (RANSAC, eşik = `r`) çalıştırılır, eşleşmeler yeniden sayılır ve puanlanır.
+- Katalog üçgenleri ilk çağrıda hesaplanır. `(enabled_constellations, min_angle_deg, ambiguity_tol)` anahtarıyla `catalog.cache` içinde saklanır.
+- **`status == "unknown"` olduğunda:** `abbr`, `transform`, `tangent_*` alanları `None`, `matches` boş liste olur. `score`, `breakdown`, `n_inliers` ve `confidence` en iyi adayın değerleriyle doldurulur (neden reddedildiğini görmek için). `candidates` her zaman doludur.
+- **`breakdown`:** Dört sözleşme anahtarı (`weighted_inliers`, `residual` = 1 − ē/r, `brightness_corr` = max(0, ρ), `votes` = v̂) formüldeki **ağırlıksız terimlerdir**, yani S = Σ wᵢ·terimᵢ. Ham değerler ek anahtarlarda: `residual_px`, `rho`, `votes_raw`, `radius_px`.
+- Yardımcılar: `image_center`, `apply_transform`, `fit_similarity_lsq`, `fit_similarity_cv`, `greedy_match`, `catalog_index`, `generate_hypotheses`.
+
+### `core.triangles`
+
+```python
+build_triangles(points, min_angle_deg, ambiguity_tol, min_side=0.0) -> TriangleSet
+vertex_correspondences(tri_a, i, tri_b, j) -> list[(verts_a, verts_b)]
+```
+- `TriangleSet`: `verts` (T, 3) kanonik sırada, `inv` (T, 2), `orient` ±1, `amb12`, `amb23`, `sides`.
+- Kanonik sıra: k. köşe, L_{k+1} kenarının karşısındaki köşedir. Belirsiz sıralamada uygun permütasyonlar hipotez olarak üretilir ve her biri ayrıca yönelim kontrolünden geçer.
+
+### `core.scoring`
+
+```python
+score_candidate(template_mags, matched, residuals_px, radius_px, matched_flux, votes, max_votes, params) -> (S, breakdown)
+confidence(s1, s2, params) -> float
+is_unknown(n_inliers, s1, params) -> bool
+spearman(a, b) -> float
+```
+
+### `core.synthetic`
+
+```python
+make_point_set(template, rng, rotation_deg=None, scale_px=None, noise_px=0.5, drop_frac=0.2,
+               extra_frac=0.3, image_size=(1600, 1067), *, offset_deg=None,
+               scale_frac_range=(0.3, 0.8), margin_px=20.0, extra_mag_range=(-1.0, 4.5),
+               flux_zero_point=2e4, flux_noise=0.3, psf_sigma=1.5, saturation_level=250.0) -> (stars, truth)
+make_random_point_set(rng, n_stars=None, image_size=(1600, 1067), *, n_range=(8, 25), ...) -> (stars, truth)
+```
+- **Fiziksel kamera modeli (kullanıcı onaylı):**
+  - Yıldızlar, optik eksen T'ye göre gnomonik izdüşürülür; döndürülüp ölçeklenir ve T görüntü merkezine düşer.
+  - Takımyıldızının karedeki yerini T ile takımyıldızı merkezi arasındaki açı (`offset_deg`) belirler. Bu yüzden eksen dışı bozulma gerçekçidir.
+  - `offset_deg=None` verilirse kare içinde rastgele bir konum seçilir ve açı bu konumdan hesaplanır. Rastgele seçilen ölçek, şablon kareye sığacak şekilde sınırlanır.
+- `scale_px`: şablon çapının px karşılığı (merkez izdüşümünde). Yalnızca `use_for_matching` yıldızları kullanılır.
+- `truth` alanları:
+  - Temel: `abbr`, `image_size`, `rotation_deg`, `scale_px`, `px_per_deg`, `offset_deg`, `tangent_ra_deg`, `tangent_dec_deg`.
+  - `transform`: T'ye göre izdüşürülmüş şablondan görüntüye.
+  - Üretim parametreleri ve sayılar: `noise_px`, `drop_frac`, `extra_frac`, `n_real`, `n_fake`, `n_dropped`, `n_outside`.
+  - Her yıldız için: `star_template_idx` (sahte nokta ise −1), `true_xy` (gürültüsüz konum).
+
 ### Henüz yok
 
-`core.detection.detect_stars`, `core.matching.recognize`, `core.pipeline.run`, `core.render.render_result`, `core.synthetic.*`. Hedef imzalar için [IDE_PROMPT.md §4](IDE_PROMPT.md).
+`core.detection.detect_stars`, `core.pipeline.run`, `core.render.render_result`, `core.synthetic.render_star_field`. Hedef imzalar için [IDE_PROMPT.md §4](IDE_PROMPT.md).
 
 ## 4. Parametreler (`core/config.py`)
 
@@ -105,7 +165,7 @@ Bütün parametre sınıfları `frozen` dataclass:
 | `min_angle_deg` | 10.0 | En küçük iç açı sınırı (dejenere üçgen filtresi) | 5–20 |
 | `ambiguity_tol` | 0.02 | Kenar sıralaması belirsizliği eşiği | 0–0.05 |
 | `min_side_px` | 30.0 | Görüntü üçgeninde en kısa kenar (çalışma px). Katalog üçgenlerine uygulanmaz. §13.2 | 0–60 |
-| `invariant_tol` | 0.015 | KD-tree sorgu yarıçapı (değişmez uzayı) | 0.005–0.03 |
+| `invariant_tol` | **0.02** | KD-tree sorgu yarıçapı (değişmez uzayı). Spesifikasyonda 0.015'ti; FINDINGS önerisi kullanıcı tarafından onaylandı. | 0.005–0.03 |
 | `max_hypotheses` | 300 | Takımyıldızı başına tutulan hipotez sayısı | 50–1000 |
 | `r_min_px` | 3.0 | En küçük eşleşme yarıçapı (px) | 2–6 |
 | `r_frac` | 0.04 | Son eşleşme yarıçapı / yansıtılmış şablon çapı | 0.02–0.08 |
@@ -126,6 +186,7 @@ Bütün parametre sınıfları `frozen` dataclass:
 | `min_inliers` | 4 | Altındaysa sonuç "tanınamadı" | 3–6 |
 | `min_score` | 0.5 | S1 bunun altındaysa sonuç "tanınamadı" | 0.3–0.7 |
 | `n_candidates` | 3 | Raporlanan aday sayısı | — |
+| `rank_eligible_first` | False | **Spesifikasyonda yok, tarama için eklendi.** True verilirse `n_inliers ≥ min_inliers` olan adaylar S'den önce sıralanır. False, §5.4'ün harfiyen uygulanmasıdır. Etkisi için bkz. §7. | True / False |
 
 ### `RenderParams` (Faz 4)
 Renkler BGR. Alanlar: `line_color`, `line_thickness`, `ring_color`, `ring_radius_px`, `ring_thickness`, `label_color`, `label_bg_color`, `font_scale`, `font_thickness`, `show_star_names`, `star_name_color`, `star_name_font_scale`, `scale_with_image` (kalınlıklar 1600 px referansına göre ölçeklenir). Tarama gerekmez.
@@ -185,13 +246,60 @@ Henüz yok (Faz 4).
 
 ## 6. Son değerlendirme özeti
 
-Henüz değerlendirme yok.
+Henüz `results/*.csv` yok (Faz 4). Faz 2'de nokta kümesi düzeyinde ölçülen değerler aşağıda. Kaynak `tests/test_matching.py`, `pytest -s` ile çıktısı görülür. Koşullar: seed 0, varsayılan parametreler, rastgele dönme/ölçek/konum (fiziksel model), %20 eksik, %30 sahte, 0.5 px gürültü.
+
+| Ölçüm | Değer | Hedef |
+|---|---|---|
+| Top-1 (10 takımyıldızı × 20) | **0.810** | ≥ 0.90 (**tutmadı**) |
+| Top-3 (doğru takımyıldızı adaylar arasında) | 0.915 | — |
+| Sınıf başına top-1 | Ori 1.00, Gem 1.00, Per 0.95, Sco 0.90, Leo 0.85, UMa 0.80, Tau 0.75, Cyg 0.70, Cas 0.60, Boo 0.55 | — |
+| İdeal koşul top-1 (gürültü, eksik ve sahte yok) | 1.000 | — |
+| Boş alanda "tanınamadı" oranı (100 deneme) | 0.590 | "çoğunlukla" (> 0.5) |
+| Doğru takımyıldızında doğru eşleşen / gerçek yıldız | 0.940 | — |
+| 25° eksen kaymasında ortalama artık hata: yeniden merkezleme yok → 2 adım | 5.21 px → **0.10 px** | — |
+| Ortalama süre / tanıma | ~30 ms (p95 ~45 ms) | — |
+
+`min_inliers` / `min_score` / `rank_eligible_first` taraması (10 × 20 deneme ve 200 boş alan, seed 0):
+
+| rank_eligible_first | min_inliers | min_score | top-1 | boş alan "tanınamadı" |
+|---|---|---|---|---|
+| False | 4 | 0.50 | 0.81 | 0.65 |
+| False | 4 | 0.60 | 0.81 | 0.79 |
+| False | 4 | 0.65 | 0.78 | 0.93 |
+| False | 5 | 0.50 | 0.75 | 0.86 |
+| True | 4 | 0.50 | 0.88 | 0.14 |
+| True | 4 | 0.60 | 0.85 | 0.73 |
+| True | 4 | 0.65 | 0.81 | 0.92 |
+| True | 5 | 0.60 | 0.77 | 0.89 |
+
+İki hedefi (top-1 ≥ %90 ve boş alanda çoğunlukla "tanınamadı") birlikte sağlayan bir eşik bulunamadı. Darboğaz eşik değerleri değil, puan formülünün ayırt etme gücü (§7).
 
 ## 7. Bilinen sorunlar ve açık sorular
 
 - **Kraliçe (Cas) yalnızca 5 yıldızdan oluşuyor.** `min_inliers = 4` ile yanlış pozitife en yatkın şablon (FINDINGS). Faz 2'den sonra boş alan testinde ayrıca ölçülmeli.
-- **`invariant_tol` varsayılanı:** FINDINGS 0.02 öneriyor; henüz onaylanmadı, spesifikasyondaki 0.015 değeri duruyor. Faz 2'de kullanıcıya sorulacak.
-- **`min_side_px` birimi:** Değer "çalışma çözünürlüğü px" cinsinden tanımlandı. Ancak `recognize(stars, ...)` yıldızları orijinal px ile alıyor. Ölçek bilgisinin `recognize` fonksiyonuna nasıl ulaşacağı Faz 2'de netleşecek; imza değişirse değişiklik günlüğüne yazılacak.
+- **[Öncelikli] Puan formülü gerçek eşleşmeyi rastlantısal eşleşmeden yeterince ayıramıyor (top-1 %81).**
+  - Eşleştirici doğru yıldızları buluyor: ideal koşulda %100, doğru eşleşme oranı %94. Hata puanlamada.
+  - **Neden:** Yanlış bir hipotez kendi 3 köşesine tam oturur. 3 köşe ve tesadüfen yakalanan 1–2 yıldızla şu değerler çıkar: residual ≈ 1, ρ ≈ 1 (3–4 noktada sıra korelasyonu kolayca 1 olur), weighted_inliers yüksek (yakalanan yıldızlar parlaksa). Sonuç S ≈ 0.6–0.7 olur; doğru takımyıldızının S değeri de aynı aralıkta.
+  - Ortalama bileşenler:
+
+    | | weighted_inliers | residual | brightness_corr | n_inliers |
+    |---|---|---|---|---|
+    | Doğru takımyıldızı | 0.79 | 0.96 | 0.83 | 7.9 |
+    | En iyi yanlış aday | 0.52 | 0.70 | 0.58 | 4.3 |
+    | Boş alanda en iyi aday | 0.54 | 0.70 | 0.59 | 4.5 |
+
+    **En ayırt edici özellik inlier sayısı, ama formülde doğrudan yer almıyor.**
+  - Rastlantı hesabı: 25 rastgele yıldız ve r = 0.04·çap ≈ 20 px ile her şablon yıldızı için tesadüfi eşleşme olasılığı yaklaşık %2. Binlerce hipotez arasında 4–5 inlier'lı rastlantılar sık görülür.
+- **Boo (%55) ve Cas (%60) en zayıf sınıflar.**
+  - Boo'da Arcturus (m = −0.05) toplam parlaklık ağırlığının yaklaşık %70'ini taşıyor. Arcturus'u içeren rastgele bir üçgen weighted_inliers ≈ 0.75 alıyor; bu yüzden Boo başka sınıflarda da en sık yanlış aday.
+  - Cas yalnızca 5 yıldızlı (FINDINGS'teki uyarı doğrulandı).
+- **Oy terimi UMa'yı kayırıyor.** v̂ = oy / en yüksek oy normalizasyonunda, katalog üçgeni çok olan UMa (680 üçgen; Cas'ta 10) rastgele görüntülerde de en çok oyu alıyor. Boş alan yanlış pozitiflerinin en sık sınıfı UMa.
+- **Notebook tarafı için önerilen inceleme** (spesifikasyon değişikliği gerektirebilir, kullanıcı onayı lazım):
+  1. Ağırlık ve eşik taraması (`w_*`, `min_inliers`, `min_score`, `rank_eligible_first`).
+  2. Oyu takımyıldızının katalog üçgeni sayısına göre normalize etmek.
+  3. Hipotezin kendi 3 köşesini dışarıda bırakıp kalan şablon yıldızlarından sayılan "bağımsız doğrulama" terimi.
+  4. Yıldız yoğunluğundan beklenen rastlantısal inlier sayısına göre bir anlamlılık terimi (ör. −log P).
+- `adaptive_block_size` ve `adaptive_c` varsayılanları geçici; Faz 3'te tespit testleriyle gözden geçirilecek.
 - `adaptive_block_size` ve `adaptive_c` varsayılanları geçici; Faz 3'te tespit testleriyle gözden geçirilecek.
 
 ## 8. Değişiklik günlüğü
@@ -202,4 +310,14 @@ Henüz değerlendirme yok.
   - `core.catalog.gnomonic_unproject` ve `Constellation.project` eklendi.
   - `MatchParams` sınıfına `r_frac_coarse`, `recenter_top_k`, `recenter_iters` ve `min_side_px` eklendi.
   - `MatchResult` sınıfına `tangent_ra_deg` ve `tangent_dec_deg` eklendi. `transform` artık bu teğet noktasına göredir.
+- 2026-12-21, Faz 2:
+  - **`recognize` imzası genişletildi** (kullanıcı onaylı; mevcut çağrıları bozmaz): yalnızca anahtar kelimeyle verilen `image_size=None` ve `scale=1.0` argümanları eklendi.
+  - **`make_point_set` fiziksel kamera modeline geçti** (kullanıcı onaylı). Yalnızca anahtar kelimeyle verilen yeni argümanlar: `offset_deg`, `scale_frac_range`, `margin_px`, `extra_mag_range`, `flux_zero_point`, `flux_noise`, `psf_sigma`, `saturation_level`.
+  - `make_random_point_set` eklendi (boş alan verisi).
+  - `MatchParams.invariant_tol` varsayılanı 0.015'ten **0.02**'ye çekildi (kullanıcı onaylı).
+  - `ScoreParams.rank_eligible_first` eklendi. Varsayılanı False, yani spesifikasyondaki davranış korunuyor.
+  - `MatchResult.breakdown` dört anahtarın yanına ham değer anahtarları aldı.
+  - "unknown" durumunda alan doldurma kuralı belirlendi (§3).
+  - `Catalog.cache` alanı eklendi (serileştirilmez).
+  - Uygulama notu: 3 noktalı hipotez dönüşümleri, binlerce hipotezi tek seferde işlemek için kapalı form en küçük kareler benzerliğiyle kestiriliyor. Matematiksel olarak `estimateAffinePartial2D` ile aynı modeldir, yansıma içermez. Yeniden merkezleme adımları ve son yeniden kestirme `cv2.estimateAffinePartial2D` ile yapılıyor.
 - 2026-12-21, Faz 1: `ScoreParams` ağırlıkları spesifikasyondaki `(w1, w2, w3, w4)` tuple'ı yerine adlandırılmış alanlar oldu: `w_inliers`, `w_residual`, `w_brightness`, `w_votes`. Spesifikasyonun eşik sabitleri de parametre oldu: `min_matches_for_corr` (3), `n_candidates` (3).

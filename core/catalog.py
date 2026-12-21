@@ -144,6 +144,8 @@ class Catalog:
     sources: dict[str, Any]
     params: dict[str, Any]
     constellations: list[Constellation]
+    cache: dict[Any, Any] = field(default_factory=dict, repr=False, compare=False)
+    """Derived data computed on first use (e.g. catalog triangles per MatchParams); not serialised."""
 
     @property
     def abbrs(self) -> list[str]:
