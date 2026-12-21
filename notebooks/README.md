@@ -8,3 +8,27 @@ Notebook tarafı yalnızca şunlara bağlıdır:
 - `data/catalog.json`
 - `results/` altındaki CSV ve `*_params.json` dosyaları
 - `docs/HANDOFF.md` (tek bilgi kaynağı: API imzaları, parametreler, tarama aralıkları, bilinen sorunlar)
+
+Notebook tarafının IDE tarafına geri bildirimi **[`FINDINGS.md`](FINDINGS.md)** dosyasındadır. Her fazdan önce okunmalıdır.
+
+## İçerik
+
+| Notebook | Gerektirdiği faz | Konu |
+|---|---|---|
+| [`00_veri_kesfi.ipynb`](00_veri_kesfi.ipynb) | Faz 0 (yalnızca `data/raw/`) | Ham veri doğrulaması; `match_mag_limit`, `min_angle_deg`, `invariant_tol` ön analizi; eksen dışı bozulma ve yeniden merkezleme |
+| `01_eslestirme_saglamlik.ipynb` | Faz 2 | Eşleştirici parametre taraması ve sağlamlık eğrileri *(planlandı)* |
+| `02_tespit_ayari.ipynb` | Faz 3 | Eşik yöntemleri, tespit parametreleri, ara adımlar *(planlandı)* |
+| `03_degerlendirme.ipynb` | Faz 4 | Değerlendirme CSV'lerinden rapor grafikleri *(planlandı)* |
+
+`figures/` klasöründeki PNG'ler notebook'lar tarafından üretilir ve raporda doğrudan kullanılabilir.
+
+## Çalıştırma
+
+Repo kökünden:
+
+```bash
+.venv/bin/pip install -r notebooks/requirements.txt
+.venv/bin/python scripts/download_data.py      # data/raw/ boşsa
+```
+
+Ardından notebook'u VS Code'da açıp `.venv` çekirdeğini seç. Notebook'lar, kök dizini `pyproject.toml` dosyasını arayarak bulur; hangi klasörden açıldıkları önemli değil.
