@@ -1,10 +1,71 @@
 # Notebook bulguları — IDE tarafı için öneriler
 
-_Son güncelleme: 2026-12-21 (Faz 1 sonrası) · Kaynak: [`00_veri_kesfi.ipynb`](00_veri_kesfi.ipynb)_
+_Son güncelleme: 2026-12-21 (Faz 2 sonrası) · Kaynaklar: [`00_veri_kesfi.ipynb`](00_veri_kesfi.ipynb), [`01_eslestirme_saglamlik.ipynb`](01_eslestirme_saglamlik.ipynb)_
 
 Bu dosya notebook tarafının IDE tarafına geri bildirimidir. Bir faza başlamadan önce okunmalı. "Onay gerekir" olarak işaretlenen maddeler kullanıcı onaylamadan uygulanmaz.
 
 ---
+
+## Faz 2 değerlendirmesi — puan formülü (notebook 01)
+
+**Teşhis doğrulandı.** Eşleştirici doğru takımyıldızının adayını test setinde %98,5 oranında üretiyor; bunların %96,5'inde en az 4 eşleşme var. Kayıp puanlamada:
+- En ayırt edici iki bilgi, ağırlıksız eşleşme oranı $n/M$ (doğru adayda ortalama 0,77, en iyi yanlış adayda 0,38) ve artık terimi (0,97'ye karşı 0,82).
+- Parlaklık ağırlıklı oran `wi` bu farkı daraltıyor (0,77'ye karşı 0,56). Arcturus, Çoban'ın toplam ağırlığının %72'sini taşıyor.
+- Oy terimi her boş alanda Büyükayı'ya 1,0 veriyor. Mevcut formülde boş alan yanlış pozitiflerinin en büyük kaynağı Büyükayı (400 boş alanda 60).
+
+**Önerilerin karşılaştırması.** Eşikler eğitim setinde seçildi (seed 10; boş alanda "tanınamadı" ≥ %95). Sonuçlar ayrı test setinde (seed 20; 400 pozitif, 400 boş alan) ölçüldü. `r_frac_coarse` 0.15.
+
+| Varyant | test top-1 | boş alanda tanınamadı | zor top-1* | 25° eksen top-1 |
+|---|---|---|---|---|
+| V0 mevcut (eşik 0.5) | 0.853 | 0.615 | 0.410 | 0.745 |
+| V0 mevcut (eşik eğitimde seçildi) | 0.807 | 0.943 | 0.310 | 0.670 |
+| Öneri 1: yalnız ağırlık (en iyi: 0.1/0.7/0.1/0.1) | 0.890 | 0.958 | 0.427 | 0.795 |
+| Öneri 2: oy / katalog üçgeni sayısı | 0.765 | 0.940 | 0.277 | 0.590 |
+| Öneri 3: bağımsız doğrulama | **0.950** | 0.935 | 0.480 | 0.850 |
+| Öneri 4: yalnız anlamlılık (−log P) | 0.845 | 0.965 | 0.467 | 0.830 |
+| **A: $n/M$ + artık + ρ, oy yok** | 0.938 | **0.960** | 0.467 | **0.855** |
+
+\* zor: %30 eksik, %100 sahte, 1 px gürültü (yoğun alan).
+
+Öneri 3 ile A arasındaki fark örnekleme hatası içinde (400 pozitifte yaklaşık ±0,012). A tek satırlık bir değişiklik; öneri 3 ise hipotezin köşe bilgisinin puanlamaya taşınmasını gerektiriyor. **A öneriliyor.**
+
+**Yoğun alanda ikinci darboğaz: ön doğrulama yarıçapı.** 00 notebook'unda önerdiğim `r_frac_coarse = 0.15`, yoğun alanlarda tesadüfi yıldızları ödüllendiriyor; doğru hipotez yeniden merkezlenecek ilk 3'e giremiyor. **Bu öneriyi 0.08 olarak düzeltiyorum.**
+- Zor sette kâhin sınırı (doğru adayda en az 4 eşleşme) 0,837'den 0,893'e çıkıyor.
+- A ile top-1 0,467'den 0,707'ye çıkıyor.
+- Test seti aynı kalıyor (0,938 → 0,932). 25° eksendeki fark (0,855 → 0,825) örnekleme hatası düzeyinde.
+
+### Önerilen değişiklikler
+
+| # | Değişiklik | Tür | Mevcut | Öneri |
+|---|---|---|---|---|
+| 1 | Puanın 1. terimi | **formül — onay gerekir** | $\sum_{eşleşen} p_i / \sum p_i$ (parlaklık ağırlıklı) | $n/M$: eşleşen şablon yıldızı / eşleştirmeye giren şablon yıldızı |
+| 2 | `w_inliers`, `w_residual`, `w_brightness`, `w_votes` | varsayılan | 0.4, 0.2, 0.2, 0.2 | **0.4, 0.5, 0.1, 0.0** |
+| 3 | `min_score` | varsayılan | 0.5 | **0.77** |
+| 4 | `r_frac_coarse` | varsayılan | 0.15 | **0.08** |
+| — | `min_inliers`, diğerleri | — | — | değişmiyor |
+
+Hepsi birlikte uygulandığında test setinde (seed 20) beklenen sonuçlar:
+- top-1 0,932, boş alanda "tanınamadı" 0,953.
+- Pozitiflerde **emin ama yanlış sonuç yok**; 400 pozitifteki 27 hatanın hepsi "tanınamadı".
+- Zor sette 0,707, 25° eksende 0,825.
+
+`test_top1_accuracy_point_sets` (seed 0, sınıf başına 20) hedefi büyük olasılıkla geçer; testi gevşetmek gerekmez.
+
+**Uygulama notları:**
+- `breakdown["weighted_inliers"]` anahtarı sözleşmede duruyor; değeri $n/M$ olur. İstenirse ham `n_inliers / M` ayrıca eklenebilir. Anahtar adının değişip değişmeyeceği kullanıcı kararı.
+- `brightness_weights` fonksiyonu 1. terimde artık kullanılmaz; ρ terimi parlaklık bilgisini taşımaya devam ediyor.
+- `w_votes = 0` ile oy hesabı puana girmez, ama hipotez sayımında kullanılmaya devam eder.
+- Takımyıldızı bazında bir bedel var: Büyükayı 0,95'ten 0,85'e düşüyor (oy desteği gidiyor, geniş şablonun bir kısmı kare dışına taşıyor). Hataların hepsi "tanınamadı" türünde.
+
+### Bilinen sınır: Kraliçe
+
+Önerilen yapılandırmada boş alan yanlış pozitiflerinin **hepsi** Kraliçe'den geliyor (400 boş alanda 19). Bunun sebebi şu:
+- 5 yıldızlı şablondan sentetik üreteç %20'yi parlaklıktan bağımsız sildiği için çoğu zaman geriye 4 yıldız kalıyor.
+- 4 yıldız, bir üçgen artı tek bir doğrulama demek; tesadüften zor ayrılıyor.
+
+"En az 2 bağımsız eşleşme" kapısı yanlış pozitifleri sıfırlıyor ama sentetik testte Kraliçe'yi tamamen tanınamaz hale getiriyor. **Şimdilik önerilmiyor.**
+
+Gerçek fotoğrafta Kraliçe'nin 5 yıldızının hepsi 3,4 kadirden parlak ve rastgele düşmez. Faz 3'te sentetik üretece "önce sönük yıldızlar düşer" seçeneği (örneğin `drop_mode="faintest"`) eklenirse bu karar yeniden ölçülebilir. Bu bir spesifikasyon eklemesi, **onay gerekir.**
 
 ## Faz 1 doğrulaması (notebook 00, bölüm 11)
 
@@ -15,14 +76,10 @@ Faz 1 çıktısı notebook tarafında doğrulandı, düzeltme gerekmiyor:
 - `Constellation.project` ve `gnomonic_unproject` ile yeniden merkezleme beklenen sonucu veriyor: 2 adımla 20° eksen kaymasında artık hata çapın %0,11'inin, 30° kaymada %1,4'ünün altında.
 - `ScoreParams` ağırlıklarının adlandırılmış alanlara ayrılması notebook tarafı için uygun. Taramalarda notebook ağırlıkların toplamını hep 1 tutacak; bu yüzden `min_score` eşiğinin ölçeği değişmiyor ve IDE tarafında ek bir değişiklik gerekmiyor.
 
-## Faz 2 için açık noktalar
+## Faz 2 için açık noktalar — kapandı
 
-- **`invariant_tol`:** Öneri hâlâ 0.02 (aşağıdaki tablo). Bu bir varsayılan değer değişikliği, spesifikasyon değişikliği değil. HANDOFF'ta kullanıcı kararı bekliyor olarak duruyor.
-- **`min_side_px` birimi (HANDOFF §7'deki açık soru):** Önerim, `recognize` fonksiyonuna varsayılanı olan bir anahtar kelime argümanı eklemek: `recognize(stars, catalog, params, scale: float = 1.0)`.
-  - `pipeline.run`, `DetectionResult.scale` değerini bu argümana geçirir.
-  - Filtre orijinal px üzerinde `min_side_px / scale` olarak uygulanır.
-  - Sentetik nokta kümeleri zaten çalışma çözünürlüğünde üretildiği için `scale = 1.0` ile çalışır.
-  - Mevcut çağrıları bozmayan bir eklemedir; değişiklik günlüğüne yazılmalı.
+- `invariant_tol` = 0.02 onaylandı (§13.5).
+- `min_side_px` birimi `recognize(..., scale=1.0)` ile çözüldü (§13.3).
 
 ## Faz 1 (katalog) için — uygulandı
 
@@ -57,7 +114,7 @@ Spesifikasyondaki `r_frac = 0.04` ile bu durum, merkez dışındaki takımyıld�
 
 **Öneri:** Benzerlik dönüşümü (4 serbestlik derecesi) korunur, ama şablon optik eksene göre yeniden izdüşürülür:
 
-1. **Ön doğrulama (bütün hipotezler, ucuz):** Hipotezden benzerlik dönüşümünü kur. Geniş yarıçapla (`r_frac_coarse`, yaklaşık 0.15) ön eşleşmeleri say.
+1. **Ön doğrulama (bütün hipotezler, ucuz):** Hipotezden benzerlik dönüşümünü kur. Geniş yarıçapla (`r_frac_coarse`) ön eşleşmeleri say. İlk önerim 0.15'ti; Faz 2 değerlendirmesinden sonra **0.08** olarak düzeltildi (yukarıya bakınız).
 2. **Yeniden merkezleme (takımyıldızı başına en iyi `k` hipotez, yaklaşık 3):**
    - Dönüşümün tersiyle görüntü merkezini şablon düzlemine taşı, ters gnomonik izdüşümle gökyüzü koordinatı $(\alpha_c, \delta_c)$'yi bul.
    - Şablon yıldızlarını bu noktaya göre yeniden izdüşür ve benzerlik dönüşümünü yeniden kestir.
@@ -88,6 +145,5 @@ Görüntü üçgenlerinde en kısa kenar, çalışma çözünürlüğünde `min_
 
 ## Notebook tarafında sıradakiler
 
-- **Faz 2 sonrası — `01_eslestirme_saglamlik.ipynb`:** `invariant_tol`, `min_side_px`, `r_frac` ve `w1..w4` taraması; dönme, ölçek, eksik ve sahte yıldız ile eksen kaymasına karşı sağlamlık eğrileri; Kraliçe'nin yanlış pozitif oranı.
-- **Faz 3 sonrası — `02_tespit_ayari.ipynb`:** MAD, Otsu ve adaptif eşik karşılaştırması, `k_mad` ve arka plan çekirdeği taraması, ara adım görselleri.
+- **Faz 3 sonrası — `02_tespit_ayari.ipynb`:** MAD, Otsu ve adaptif eşik karşılaştırması; `k_mad` ve arka plan çekirdeği taraması; ara adım görselleri. Önerilen puan yapılandırması uygulandıysa, `render_star_field` görüntüleriyle uçtan uca yeniden ölçüm.
 - **Faz 4 sonrası — `03_degerlendirme.ipynb`:** `results/*.csv` üzerinden karışıklık matrisi, rapor grafikleri ve hata örnekleri.
