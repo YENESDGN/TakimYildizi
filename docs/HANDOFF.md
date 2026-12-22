@@ -2,7 +2,7 @@
 
 Bu dosya notebook tarafının tek bilgi kaynağıdır. Her faz sonunda güncellenir. Notebook tarafının geri bildirimi: [`notebooks/FINDINGS.md`](../notebooks/FINDINGS.md).
 
-_Son güncelleme: 2026-12-22 (Faz 2 düzeltmesi: puan formülü A)_
+_Son güncelleme: 2026-12-22 (Faz 3)_
 
 ## 1. Durum
 
@@ -11,7 +11,7 @@ _Son güncelleme: 2026-12-22 (Faz 2 düzeltmesi: puan formülü A)_
 | 0 | Repo iskeleti, `download_data.py` | **bitti** | 2026-12-21 |
 | 1 | Katalog (`build_catalog.py`, `catalog.py`, `config.py`, `models.py`) | **bitti** | 2026-12-21 |
 | 2 | Üçgen eşleştirme, puanlama, `make_point_set` (+ §13 yeniden merkezleme, `min_side_px`) | **bitti**: FINDINGS varyant A (§13.6) ile top-1 0.945 (hedef ≥ 0.90), boş alanda "tanınamadı" 0.970 | 2026-12-22 |
-| 3 | Yıldız tespiti, `render_star_field`, `make_synthetic.py` | açık | |
+| 3 | Yıldız tespiti, `render_star_field`, `make_synthetic.py` | **bitti**: parlak yıldız (m ≤ 3) recall 1.000, konum hatası 0.046 px | 2026-12-22 |
 | 4 | Pipeline, çizim, `evaluate.py` | açık | |
 | 5 | API | açık | |
 | 6 | Web arayüzü | açık | |
@@ -19,7 +19,7 @@ _Son güncelleme: 2026-12-22 (Faz 2 düzeltmesi: puan formülü A)_
 **Notebook tarafı şu an ne yapabilir:**
 - Katalog: `load_catalog()`, izdüşüm fonksiyonları, `Constellation.project` (Faz 1).
 - **Nokta kümesi düzeyinde eşleştirme deneyleri (Faz 2):** `make_point_set` / `make_random_point_set` ile veri üretilir, `recognize(..., image_size=...)` ile tanınır. `MatchParams` / `ScoreParams` taraması, sağlamlık eğrileri, eksen kayması deneyleri ve boş alan yanlış pozitif oranı ölçülebilir. **Öncelik §7'deki puanlama sorunu.**
-- Görüntü tespiti henüz yok (Faz 3).
+- **Tespit deneyleri (Faz 3):** `detect_stars(img, params, debug=True)` ara görüntüleri döndürür. `render_star_field` ve `scripts/make_synthetic.py` ile görüntü seti üretilebilir. `02_tespit_ayari.ipynb` başlayabilir; öncelik §7'deki sıcak piksel sorunu.
 
 ## 2. Kurulum ve çalıştırma
 
@@ -124,9 +124,55 @@ make_random_point_set(rng, n_stars=None, image_size=(1600, 1067), *, n_range=(8,
   - Üretim parametreleri ve sayılar: `noise_px`, `drop_frac`, `extra_frac`, `n_real`, `n_fake`, `n_dropped`, `n_outside`.
   - Her yıldız için: `star_template_idx` (sahte nokta ise −1), `true_xy` (gürültüsüz konum).
 
+### `core.detection`
+
+```python
+detect_stars(image_bgr, params: DetectionParams, debug: bool = False) -> DetectionResult
+to_gray_u8(image) -> np.ndarray      # BGR/BGRA/gri; 8 bit dışı girdi min-max ile 0..255'e gerilir
+threshold_mask(denoised, params) -> np.ndarray (uint8 0/255)
+debug_to_u8(img) -> np.ndarray       # görüntüleme için float debug görüntüsünü 8 bite gerer
+DEBUG_KEYS = ("gray", "background", "subtracted", "denoised", "mask", "components_overlay")
+```
+- Koordinatlar orijinal px'tedir, piksel merkezi konvansiyonuyla: `x_orig = (x_work + 0.5) / scale − 0.5`.
+- `Star.area` çalışma çözünürlüğü px cinsindendir. `Star.peak`, 8 bit gri görüntüdeki en yüksek değerdir.
+- Akı: bileşen üzerinde `subtracted` değerlerinin toplamı. Merkez: `max(subtracted, 0)` ağırlıklı.
+- Uzama: geometrik ikinci momentlerden eksen oranı √(λ1/λ2). Kovaryansa 1/12 eklenir, böylece 2 px'lik bileşenler sonsuz uzama almaz.
+- Filtreden geçmek için akı > 0 olmalı.
+- Debug görüntüleri çalışma çözünürlüğündedir:
+  - `gray`, `background`: u8
+  - `subtracted`, `denoised`: **float32** (görüntülemek için `debug_to_u8`)
+  - `mask`: u8 0/255
+  - `components_overlay`: BGR. Tutulan bileşenler yeşil ve sarı halkalı, filtrelenenler kırmızı.
+
+### `core.synthetic.render_star_field`
+
+```python
+render_star_field(stars, image_size, rng, psf_sigma=(1.0, 2.0), bg_gradient=(0.0, 40.0),
+                  noise_sigma=(2.0, 5.0), hot_pixels=30, saturation=True, *,
+                  bg_level=(15.0, 45.0), hot_pixel_value=(150.0, 255.0), trails=0,
+                  trail_brightness=(40.0, 120.0), psf_radius_sigmas=5.0) -> np.ndarray (BGR u8)
+```
+- Her yıldız, integrali `Star.flux` olan bir Gauss PSF olarak çizilir; koordinat konvansiyonu `make_point_set` ile aynıdır.
+- Skaler değer olduğu gibi kullanılır. `(lo, hi)` verilirse görüntü başına bir kez rastgele seçilir.
+- `saturation=False` verilirse en parlak tepe 250'nin altında kalacak şekilde akılar ölçeklenir.
+- `make_point_set(..., drop_mode="random" | "faintest")` (§13.7). `truth` artık her yıldızın kadirini (`mags`) de içeriyor.
+
+### `scripts/make_synthetic.py`
+
+```bash
+python scripts/make_synthetic.py --n-per-class 10 --seed 0 [--n-empty 20] [--drop-mode faintest]
+    [--image-size 1600 1067] [--drop-frac 0.2] [--extra-frac 0.3] [--psf-sigma 1 2]
+    [--bg-level 15 45] [--bg-gradient 0 40] [--noise-sigma 2 5] [--hot-pixels 30] [--trail-prob 0.2]
+```
+- Çıktı `data/synthetic/` altına yazılır: `<abbr>_<i>.png`, `empty_<i>.png` ve her görüntü için `<ad>.json`.
+- JSON, `make_point_set` truth'una ek olarak o görüntünün `render` parametrelerini içerir.
+- Ayrıca `labels.csv` (`filename,true_abbr,truth`; boş alan için `true_abbr=none`) ve `params.json` yazılır.
+- Her görüntünün RNG'si `SeedSequence(seed).spawn` ile ayrılır, böylece set yeniden üretilebilir.
+- Nokta gürültüsü 0 tutulur; konum hatasını tespit adımının kendisi üretir.
+
 ### Henüz yok
 
-`core.detection.detect_stars`, `core.pipeline.run`, `core.render.render_result`, `core.synthetic.render_star_field`. Hedef imzalar için [IDE_PROMPT.md §4](IDE_PROMPT.md).
+`core.pipeline.run`, `core.render.render_result`. Hedef imzalar için [IDE_PROMPT.md §4](IDE_PROMPT.md).
 
 ## 4. Parametreler (`core/config.py`)
 
@@ -318,8 +364,22 @@ Henüz `results/*.csv` yok (Faz 4). Faz 2'de nokta kümesi düzeyinde ölçülen
   2. Oyu takımyıldızının katalog üçgeni sayısına göre normalize etmek.
   3. Hipotezin kendi 3 köşesini dışarıda bırakıp kalan şablon yıldızlarından sayılan "bağımsız doğrulama" terimi.
   4. Yıldız yoğunluğundan beklenen rastlantısal inlier sayısına göre bir anlamlılık terimi (ör. −log P).
-- `adaptive_block_size` ve `adaptive_c` varsayılanları geçici; Faz 3'te tespit testleriyle gözden geçirilecek.
-- `adaptive_block_size` ve `adaptive_c` varsayılanları geçici; Faz 3'te tespit testleriyle gözden geçirilecek.
+- **[Faz 3] Sıcak pikseller yanlış yıldız üretiyor.**
+  - Gauss gürültü giderme tek piksellik sıcak pikseli yaklaşık 12 px'e yayıyor, bu yüzden `min_area = 2` onu elemiyor.
+  - `render_star_field(hot_pixels=30)` ile görüntü başına yaklaşık 10 sahte tespit çıkıyor.
+  - Hızlı deneme (40 görüntü): uçtan uca top-1 sıcak pikselli görüntülerde 30/40, sıcak pikselsiz görüntülerde 37/40. Nokta kümesi düzeyinde 0.945.
+  - Spesifikasyonda olmayan bir adım gerektiği için çözüm uygulanmadı. Seçenekler: gürültü gidermeden önce 3×3 median, alanı gürültü giderilmemiş maskeden ölçmek, keskinlik (tepe / akı) filtresi.
+  - **Notebook 02'de ölçülmeli, onay gerekir.**
+- Eşik yöntemleri: `otsu` sentetik görüntülerde çok az yıldız buluyor (UMa örneğinde 8; `mad` ve `adaptive` 25). Arka planı çıkarılmış görüntünün histogramı tek tepeli olduğu için Otsu'nun bu işe uygun olmaması bekleniyor.
+- `adaptive_block_size` ve `adaptive_c` varsayılanları ayarlanmadı; notebook 02'de taranmalı.
+- **[Faz 3] Sıcak pikseller yanlış yıldız üretiyor.**
+  - Gauss gürültü giderme tek piksellik sıcak pikseli yaklaşık 12 px'e yayıyor, bu yüzden `min_area = 2` onu elemiyor.
+  - `render_star_field(hot_pixels=30)` ile görüntü başına yaklaşık 10 sahte tespit çıkıyor.
+  - Hızlı deneme (40 görüntü): uçtan uca top-1 sıcak pikselli görüntülerde 30/40, sıcak pikselsiz görüntülerde 37/40. Nokta kümesi düzeyinde 0.945.
+  - Spesifikasyonda olmayan bir adım gerektiği için çözüm uygulanmadı. Seçenekler: gürültü gidermeden önce 3×3 median, alanı gürültü giderilmemiş maskeden ölçmek, keskinlik (tepe / akı) filtresi.
+  - **Notebook 02'de ölçülmeli, onay gerekir.**
+- Eşik yöntemleri: `otsu` sentetik görüntülerde çok az yıldız buluyor (UMa örneğinde 8; `mad` ve `adaptive` 25). Arka planı çıkarılmış görüntünün histogramı tek tepeli olduğu için Otsu'nun bu işe uygun olmaması bekleniyor.
+- `adaptive_block_size` ve `adaptive_c` varsayılanları ayarlanmadı; notebook 02'de taranmalı.
 
 ## 8. Değişiklik günlüğü
 
@@ -329,6 +389,11 @@ Henüz `results/*.csv` yok (Faz 4). Faz 2'de nokta kümesi düzeyinde ölçülen
   - `core.catalog.gnomonic_unproject` ve `Constellation.project` eklendi.
   - `MatchParams` sınıfına `r_frac_coarse`, `recenter_top_k`, `recenter_iters` ve `min_side_px` eklendi.
   - `MatchResult` sınıfına `tangent_ra_deg` ve `tangent_dec_deg` eklendi. `transform` artık bu teğet noktasına göredir.
+- 2026-12-22, Faz 3:
+  - `core.detection` eklendi.
+  - `core.synthetic.render_star_field` eklendi.
+  - `make_point_set` için `drop_mode` argümanı eklendi (§13.7); `truth` artık `drop_mode` ve `mags` alanlarını da içeriyor.
+  - `scripts/make_synthetic.py` eklendi.
 - 2026-12-22, Faz 2 düzeltmesi (**kullanıcı onaylı, IDE_PROMPT §13.6**):
   - Puanın 1. terimi n/M oldu. `breakdown["weighted_inliers"]` artık n/M değerini taşıyor; parlaklık ağırlıklı eski değer `breakdown["brightness_weighted_inliers"]` anahtarında.
   - Yeni varsayılanlar: ağırlıklar 0.4/0.5/0.1/0.0, `min_score` 0.77, `r_frac_coarse` 0.08.

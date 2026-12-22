@@ -48,3 +48,14 @@ def test_explicit_parameters_respected(catalog):
 def test_random_point_set():
     stars, t = make_random_point_set(np.random.default_rng(0), n_stars=15)
     assert len(stars) == 15 and t["abbr"] is None and set(t["star_template_idx"]) == {-1}
+
+
+def test_drop_mode_faintest(catalog):
+    con = catalog["UMa"]
+    _, t = make_point_set(con, np.random.default_rng(5), drop_mode="faintest", extra_frac=0.0, drop_frac=0.3)
+    kept = {i for i in t["star_template_idx"] if i >= 0}
+    dropped = set(con.match_idx.tolist()) - kept
+    assert len(dropped) == round(0.3 * len(con.match_idx))
+    assert max(con.mags[list(kept)]) <= min(con.mags[list(dropped)])
+    with pytest.raises(ValueError):
+        make_point_set(con, np.random.default_rng(5), drop_mode="bogus")

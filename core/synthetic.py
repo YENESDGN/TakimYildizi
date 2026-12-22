@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from typing import Any
 
+import cv2
 import numpy as np
 
 from core.catalog import Constellation, gnomonic_unproject
@@ -52,6 +53,7 @@ def make_point_set(template: Constellation, rng: np.random.Generator,
                    extra_mag_range: tuple[float, float] = (-1.0, 4.5),
                    flux_zero_point: float = 2.0e4, flux_noise: float = 0.3,
                    psf_sigma: float = 1.5, saturation_level: float = 250.0,
+                   drop_mode: str = "random",
                    ) -> tuple[list[Star], dict[str, Any]]:
     """Simulate the detected stars of a photo of ``template``.
 
@@ -63,6 +65,7 @@ def make_point_set(template: Constellation, rng: np.random.Generator,
         centre. If None, a random in-frame position is drawn for the constellation
         and the offset follows from it; if given, the direction is random.
     drop_frac: fraction of real stars removed (round(drop_frac * M)).
+    drop_mode: "random" (any star, default) or "faintest" (faintest first, §13.7).
     extra_frac: fake points (planets / aircraft) added, round(extra_frac * M), uniform in the frame.
     Real stars falling outside the frame are removed as well.
 
@@ -111,7 +114,12 @@ def make_point_set(template: Constellation, rng: np.random.Generator,
     n_drop = int(round(drop_frac * m_count))
     keep = np.ones(m_count, bool)
     if n_drop:
-        keep[rng.choice(m_count, size=min(n_drop, m_count), replace=False)] = False
+        if drop_mode == "random":
+            keep[rng.choice(m_count, size=min(n_drop, m_count), replace=False)] = False
+        elif drop_mode == "faintest":
+            keep[np.argsort(-template.mags[mi], kind="stable")[:n_drop]] = False
+        else:
+            raise ValueError(f"unknown drop_mode {drop_mode!r}")
     keep &= inside
     real_rows = np.flatnonzero(keep)
     real_xy = true_xy[real_rows] + rng.normal(0.0, noise_px, (len(real_rows), 2))
@@ -124,7 +132,8 @@ def make_point_set(template: Constellation, rng: np.random.Generator,
     all_xy = np.vstack([real_xy, fake_xy])
     all_true = np.vstack([true_xy[real_rows], fake_xy])
     tmpl_idx = np.concatenate([mi[real_rows], -np.ones(n_extra, int)])
-    stars = _stars_from(all_xy, np.concatenate([real_mags, fake_mags]), rng,
+    all_mags = np.concatenate([real_mags, fake_mags])
+    stars = _stars_from(all_xy, all_mags, rng,
                         flux_zero_point, flux_noise, psf_sigma, saturation_level)
     order = sorted(range(len(stars)), key=lambda i: (-stars[i].flux, -stars[i].area))
     stars = [stars[i] for i in order]
@@ -142,12 +151,14 @@ def make_point_set(template: Constellation, rng: np.random.Generator,
         "noise_px": float(noise_px),
         "drop_frac": float(drop_frac),
         "extra_frac": float(extra_frac),
+        "drop_mode": drop_mode,
         "n_real": int(len(real_rows)),
         "n_fake": int(n_extra),
         "n_dropped": int(n_drop),
         "n_outside": int((~inside).sum()),
         "star_template_idx": [int(tmpl_idx[i]) for i in order],
         "true_xy": [[float(all_true[i, 0]), float(all_true[i, 1])] for i in order],
+        "mags": [float(all_mags[i]) for i in order],
     }
     return stars, truth
 
@@ -174,5 +185,74 @@ def make_random_point_set(rng: np.random.Generator, n_stars: int | None = None,
         "n_fake": n,
         "star_template_idx": [-1] * n,
         "true_xy": [[float(xy[i, 0]), float(xy[i, 1])] for i in order],
+        "mags": [float(mags[i]) for i in order],
     }
     return stars, truth
+
+
+def _range(v, rng: np.random.Generator) -> float:
+    """A scalar, or a (lo, hi) range drawn uniformly."""
+    if isinstance(v, (tuple, list)):
+        return float(rng.uniform(v[0], v[1]))
+    return float(v)
+
+
+def render_star_field(stars: list[Star], image_size: tuple[int, int], rng: np.random.Generator,
+                      psf_sigma: float | tuple[float, float] = (1.0, 2.0),
+                      bg_gradient: float | tuple[float, float] = (0.0, 40.0),
+                      noise_sigma: float | tuple[float, float] = (2.0, 5.0),
+                      hot_pixels: int = 30,
+                      saturation: bool = True, *,
+                      bg_level: float | tuple[float, float] = (15.0, 45.0),
+                      hot_pixel_value: tuple[float, float] = (150.0, 255.0),
+                      trails: int = 0, trail_brightness: tuple[float, float] = (40.0, 120.0),
+                      psf_radius_sigmas: float = 5.0) -> np.ndarray:
+    """Render point sources to an 8-bit BGR night-sky image.
+
+    Each star is a Gaussian PSF whose integral equals ``Star.flux`` (gray levels),
+    centred at (Star.x, Star.y) in pixel-centre coordinates (same convention as
+    make_point_set, i.e. optical axis = image centre). Scalars are used as given;
+    (lo, hi) tuples are drawn once per image from ``rng``.
+      bg_level: sky level; bg_gradient: linear gradient amplitude across the frame
+      (random direction); noise_sigma: Gaussian noise; hot_pixels: single-pixel
+      defects; trails: straight aircraft / satellite streaks.
+      saturation: True -> values clip at 255 (saturated cores); False -> fluxes are
+      scaled down so the brightest peak stays below 250.
+    """
+    w, h = image_size
+    sigma = _range(psf_sigma, rng)
+    img = np.full((h, w), _range(bg_level, rng), np.float64)
+    amp, ang = _range(bg_gradient, rng), rng.uniform(0, 2 * np.pi)
+    yy, xx = np.mgrid[0:h, 0:w]
+    u = ((xx - w / 2) * np.cos(ang) + (yy - h / 2) * np.sin(ang)) / max(w, h)
+    img += amp * u
+
+    flux = np.array([s.flux for s in stars], float)
+    if not saturation and len(flux):
+        peak_max = flux.max() / (2 * np.pi * sigma**2)
+        if peak_max > 0:
+            flux = flux * min(1.0, 240.0 / peak_max)
+    rad = int(np.ceil(psf_radius_sigmas * sigma))
+    for s, f in zip(stars, flux):
+        x0, y0 = int(round(s.x)), int(round(s.y))
+        xa, xb = max(0, x0 - rad), min(w, x0 + rad + 1)
+        ya, yb = max(0, y0 - rad), min(h, y0 + rad + 1)
+        if xa >= xb or ya >= yb:
+            continue
+        gx = np.exp(-((np.arange(xa, xb) - s.x) ** 2) / (2 * sigma**2))
+        gy = np.exp(-((np.arange(ya, yb) - s.y) ** 2) / (2 * sigma**2))
+        img[ya:yb, xa:xb] += f / (2 * np.pi * sigma**2) * np.outer(gy, gx)
+
+    for _ in range(int(trails)):
+        p0 = (int(rng.uniform(0, w)), int(rng.uniform(0, h)))
+        p1 = (int(rng.uniform(0, w)), int(rng.uniform(0, h)))
+        layer = np.zeros((h, w), np.float32)
+        cv2.line(layer, p0, p1, _range(trail_brightness, rng), 2, cv2.LINE_AA)
+        img += layer
+
+    img += rng.normal(0.0, _range(noise_sigma, rng), img.shape)
+    if hot_pixels:
+        hy, hx = rng.integers(0, h, hot_pixels), rng.integers(0, w, hot_pixels)
+        img[hy, hx] = rng.uniform(*hot_pixel_value, hot_pixels)
+    gray = np.clip(np.round(img), 0, 255).astype(np.uint8)
+    return cv2.cvtColor(gray, cv2.COLOR_GRAY2BGR)

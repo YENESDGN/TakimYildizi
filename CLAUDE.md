@@ -59,7 +59,7 @@ Fonksiyonlar (imza değişirse HANDOFF değişiklik günlüğüne yaz):
 | 0 Repo, `download_data.py` | bitti | `96ec0b2` |
 | 1 Katalog, izdüşüm, config, models | bitti | `4317ef4` |
 | 2 Üçgenler, eşleştirme, puanlama, `make_point_set` | bitti: §13.6 ile top-1 0.945, boş alanda tanınamadı 0.970 | `3309740` + düzeltme |
-| 3 Tespit, `render_star_field`, `make_synthetic.py` | açık | |
+| 3 Tespit, `render_star_field`, `make_synthetic.py` | bitti: parlak recall 1.0, konum hatası 0.05 px. Açık: sıcak pikseller (HANDOFF §7) | Faz 3 commit |
 | 4–6 Pipeline/çizim/evaluate, API, web | açık | |
 
 Kullanıcının onayladığı spesifikasyon değişiklikleri (IDE_PROMPT §13):
