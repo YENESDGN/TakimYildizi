@@ -1,10 +1,83 @@
 # Notebook bulguları — IDE tarafı için öneriler
 
-_Son güncelleme: 2026-12-22 (Faz 3–6 sonrası) · Kaynaklar: [`00_veri_kesfi.ipynb`](00_veri_kesfi.ipynb), [`01_eslestirme_saglamlik.ipynb`](01_eslestirme_saglamlik.ipynb), [`02_tespit_ayari.ipynb`](02_tespit_ayari.ipynb)_
+_Son güncelleme: 2026-12-22 (Kraliçe kararı ve gerçek gökyüzü testi) · Kaynaklar: [`00_veri_kesfi.ipynb`](00_veri_kesfi.ipynb), [`01_eslestirme_saglamlik.ipynb`](01_eslestirme_saglamlik.ipynb), [`02_tespit_ayari.ipynb`](02_tespit_ayari.ipynb), [`03_gercek_gokyuzu.ipynb`](03_gercek_gokyuzu.ipynb)_
 
-Bu dosya notebook tarafının IDE tarafına geri bildirimidir. Bir faza başlamadan önce okunmalı. "Onay gerekir" olarak işaretlenen maddeler kullanıcı onaylamadan uygulanmaz.
+Bu dosya notebook tarafının IDE tarafına geri bildirimidir. Bir faza başlamadan önce okunmalı. "Onay gerekir" veya "onay bekliyor" olarak işaretlenen maddeler kullanıcı onaylamadan uygulanmaz.
 
 ---
+
+## Uygulanacaklar
+
+### 1. Kraliçe kararı: A — onaylandı (kullanıcı, 2026-12-22)
+
+- `ScoreParams.min_inliers`: 4 → **5**.
+- `make_point_set`: yeni `drop_mode="maglimit"` ve yeni anahtar kelime argümanı `mag_limit_range=(3.5, 4.5)`. Her çağrıda `L = rng.uniform(*mag_limit_range)` çekilir, `mag > L` olan şablon yıldızları düşer, `drop_frac` yok sayılır. `truth["mag_limit"]` L değerini taşır (diğer modlarda `None`). Varsayılan `drop_mode` "random" kalır.
+- `scripts/make_synthetic.py`: `--drop-mode` seçeneklerine `maglimit` eklenir ve **bu betikte varsayılan olur**. Aksi halde her görüntüde Kraliçe'nin bir yıldızı silinir ve `evaluate.py`'de Kraliçe 0 çıkar (ölçüldü: top-1 0,84).
+- `scripts/evaluate.py`, `_ensure_synthetic`: önceki seti yeniden kullanırken yalnızca `seed` ve `n_per_class` karşılaştırılıyor. `drop_mode` da karşılaştırılmalı; yoksa `data/synthetic/` altındaki eski görüntüler sessizce kullanılır.
+- Testler: `test_top1_accuracy_point_sets` ve `test_true_inliers_found_by_verification`, `drop_mode="maglimit"` ile koşar. İkincisi de gerekli, çünkü rastgele eksiltmede Kraliçe 4 yıldıza düşüyor ve eşleşme listesi boş dönüyor.
+
+### 2. Tespit düzeltmesi — onay bekliyor (algoritma adımı)
+
+İkisi birlikte uygulanmalı. **Medyan filtre tek başına eklenmemeli:** arka planı düzleştirdiği için gürültü tahminini sıfıra yaklaştırıyor ve `test_gray_and_16bit_input` kırılıyor.
+
+- **a. Gürültü alt sınırı.** Yeni `DetectionParams` alanı `min_noise_sigma: float = 0.3` (gri seviye). MAD eşiği `med + k_mad * max(1.4826 * mad, min_noise_sigma)` olur. `mad == 0` özel durumuna gerek kalmaz; yalnızca eşik medyana eşit çıkarsa (alt sınır 0 verilirse) bugünkü `eps` koruması kalır.
+- **b. Sıcak piksel ayıklama.** Yeni `DetectionParams` alanı `hot_pixel_median_ksize: int = 3` (0 = kapalı). Gri görüntüye, **küçültmeden önce, orijinal çözünürlükte** `medianBlur`. Debug çıktısındaki `gray` bu filtreden sonraki görüntüdür.
+
+### 3. Varsayılan değerler (spesifikasyon değişikliği değil)
+
+| Parametre | Şimdi | Öneri |
+|---|---|---|
+| `DetectionParams.top_n` | 25 | **40** |
+| `MatchParams.recenter_top_k` | 3 | **20** |
+| `DetectionParams.k_mad` | 4.0 | **5.0** |
+
+`min_score` 0,77 kalıyor: gerçek gökyüzü setinde 0,65–0,80 arası aynı sonucu veriyor.
+
+### Beklenen sonuç
+
+Üç madde geçici bir kopyada birlikte uygulanıp ölçüldü (repoya yazılmadı):
+- 74 testin hepsi geçiyor. Yukarıdaki iki test senaryosu ve `test_spec_defaults`'taki değerler dışında testlere dokunmak gerekmedi. Test süresi yaklaşık 40 saniyeden 90 saniyeye çıkıyor.
+- Nokta kümesi testi: top-1 0,980, boş alanda "tanınamadı" 1,000.
+- `evaluate.py` (seed 0, sınıf başına 10): top-1 0,930, emin ama yanlış 0, boş alanda "tanınamadı" 1,000. Büyükayı 0,70 ile en zayıf sınıf.
+- Simüle edilmiş 12 MP telefon fotoğrafları (03 notebook'u): doğru tanıma 0,588 → **0,871**, yanlış tanıma %4,2 → 0. Boş karelerde yanlış tanıma 60 karede 6'dan 0'a iniyor; ek ölçümlerde 100 boş karede 3 yanlış çıktı, yani oran sıfır değil.
+- Tanıma adımı görüntü başına yaklaşık 0,07 s'den 0,3 s'ye çıkıyor.
+
+Uygulandıktan sonra `evaluate.py` yeniden çalıştırılmalı, `results/` ve HANDOFF güncellenmeli.
+
+---
+
+## Faz 6 sonrası — gerçek gökyüzü testi (notebook 03)
+
+**Neden:** Sentetik testler kadraja takımyıldızını ve %30 rastgele nokta koyuyor. Gerçek fotoğrafta komşu takımyıldızlarının bütün yıldızları da var: Avcı'yı gören bir ana kamera karesinde sentetik testte 11 nokta, gerçek gökyüzünde 4,5 kadire kadar 111 yıldız. Bu test HYG'deki bütün yıldızları gerçek yerlerine koyuyor ve telefon kamerasının görüş açısını kullanıyor.
+
+**Nokta düzeyi** (400 takımyıldızı karesi, 200 boş kare):
+
+| `top_n` | `recenter_top_k` | `min_inliers` | doğru | yanlış | boş karede tanınamadı |
+|---|---|---|---|---|---|
+| 25 | 3 | 4 (şimdi) | 0.825 | 0.035 | 0.915 |
+| 25 | 3 | 5 (yalnız A) | 0.815 | 0.010 | 0.990 |
+| 40 | 20 | 4 | 0.968 | 0.010 | 0.755 |
+| **40** | **20** | **5** | **0.962** | **0.000** | **0.965** |
+
+- Kayıp ana kamerada ve son adımda: doğru hipotez %94–95 oranında üretiliyor, ama ilk 3 hipotez arasına giremediği için %62–66'ya düşüyor.
+- **A bu ayarlarla zorunlu:** `min_inliers = 4`, 200 boş karenin 49'unda yanlış tanıma üretiyor (48'i Kraliçe). 5 ile 7'ye iniyor.
+- **Düzeltme:** Daha önce A'nın Kraliçe yanlışlarını tamamen bitirdiğini yazmıştım. Bu yalnızca seyrek sentetik alanlarda doğru. Gerçek gökyüzünde boş karelerin %3,5'inde Kraliçe yanlışı kalıyor.
+
+**Görüntü düzeyi** (12 MP, JPEG; 240 takımyıldızı karesi, 60 boş kare):
+
+| Ayar | gece modu | siyah gökyüzü | ham benzeri | hepsi |
+|---|---|---|---|---|
+| şimdi | 0.700 | 0.388 | 0.675 | 0.588 |
+| + A, medyan, `k_mad` 5 | 0.675 | 0.400 | 0.700 | 0.592 |
+| + gürültü alt sınırı | 0.700 | 0.775 | 0.700 | 0.725 |
+| **+ 40 yıldız, 20 hipotez (öneri)** | **0.838** | **0.962** | **0.812** | **0.871** |
+| öneri, medyan yok | 0.850 | 0.962 | 0.788 | 0.867 |
+| öneri, medyan küçültmeden sonra | 0.712 | 0.862 | 0.762 | 0.779 |
+
+- **Eşik çöküşü bugünkü kodda da var.** Arka plan çok pürüzsüzse MAD sıfıra iniyor, eşik medyana yapışıyor ve yıldızlar dev lekelere karışıp eleniyor. Alt sınır 0,3, 8 bitlik yuvarlama hatasının standart sapmasından geliyor ($1/\sqrt{12} \approx 0{,}29$).
+- **Medyan filtrenin katkısı sınırlı ama gerçek:** yalnızca gürültülü ve sıcak pikselli fotoğraflarda işe yarıyor (ayrı ölçümde aynı 200 karede 0,705 → 0,780). Pürüzsüz fotoğraflarda etkisi yok.
+- **Az yıldız görünen fotoğraf tanınmıyor:** 20'den fazla yıldız tespit edilince doğru tanıma 0,96–0,97, 20 ve altında 0,49. Arayüz, 20'den az yıldız bulunduğunda "daha uzun pozlayın" gibi bir ipucu gösterebilir (öneri, zorunlu değil).
+- **Sınırlar:** ağaç, bina, bulut, Ay ve renk simüle edilmedi. Gerçek fotoğraflarla doğrulanmadı.
 
 ## Faz 3–4 değerlendirmesi — yıldız tespiti (notebook 02)
 
@@ -28,7 +101,7 @@ Bu dosya notebook tarafının IDE tarafına geri bildirimidir. Bir faza başlama
 
 Keskin PSF'li sette (σ 0,6–1,0 px) median 3×3 + k_mad 5 ve keskinlik filtresi aynı sonucu veriyor (0,917), yıldız kaybı yok. Eşik yöntemlerinde MAD en iyisi; Otsu recall 0,56, adaptif (c = −5) MAD ile aynı.
 
-### Önerilen değişiklikler
+### Önerilen değişiklikler (güncel hali yukarıda: Uygulanacaklar 2 ve 3)
 
 | # | Değişiklik | Tür | Öneri |
 |---|---|---|---|
@@ -41,7 +114,7 @@ Keskin PSF'li sette (σ 0,6–1,0 px) median 3×3 + k_mad 5 ve keskinlik filtres
 - Gerçek bir 12 MP fotoğraf çalışma çözünürlüğüne yaklaşık 0,4 oranında küçültülüyor. Küçültmeden sonra yıldızlar 1–2 piksele iniyor; o noktada uygulanan 3×3 median sönük yıldızları da silebilir. Tam çözünürlükte ise sıcak piksel tek piksel, yıldız birkaç piksel.
 - Keskinlik filtresi sentetik sette aynı sonucu veriyor, ama çalışma çözünürlüğünde σ < 0,5 px olan gerçek yıldızları reddedebilir. Ayrıca yeni bir eşik parametresi getiriyor.
 
-**Beklenen etki** (sentetik): uçtan uca top-1 0,76 → yaklaşık 0,92; boş alanda "tanınamadı" yaklaşık 0,95.
+Bu bölüm yalnızca sentetik görüntülere dayanıyor. Gerçek gökyüzü testindeki katkısı daha küçük (yukarıya bakınız).
 
 ## Faz 2 sonrası — Kraliçe ve `min_inliers` (notebook 01, bölüm 10)
 
@@ -54,8 +127,8 @@ Keskin PSF'li sette (σ 0,6–1,0 px) median 3×3 + k_mad 5 ve keskinlik filtres
 | kadir sınırı | 4 | 0.995 | 1.00 | 0.947 |
 | kadir sınırı | 5 | **0.990** | **0.95** | **1.000** |
 
-**Karar senin (onay gerekir).** İki seçenek var:
-- **A (önerim):** `min_inliers = 5`. Spesifikasyon testi (`test_top1_accuracy_point_sets`) rastgele eksiltme yerine kadir sınırı senaryosuyla koşar. Bunun için `make_point_set`'e `drop_mode="maglimit"` ve `mag_limit_range=(3.5, 4.5)` eklenir. Gerçekçi senaryoda Kraliçe yanlış pozitifleri tamamen gidiyor, bedeli yok denecek kadar az. Ancak bu, testi bazı açılardan kolaylaştıran bir senaryo değişikliği (parlak yıldızlar hiç düşmüyor); gerekçesi gerçekçilik.
+**Karar: A** (kullanıcı, 2026-12-22). Uygulama tanımı en üstte. Sunulan iki seçenek şunlardı:
+- **A (seçildi):** `min_inliers = 5`. Spesifikasyon testi (`test_top1_accuracy_point_sets`) rastgele eksiltme yerine kadir sınırı senaryosuyla koşar. Bunun için `make_point_set`'e `drop_mode="maglimit"` ve `mag_limit_range=(3.5, 4.5)` eklenir. Sentetik boş alanlarda Kraliçe yanlış pozitifleri tamamen gidiyor, bedeli yok denecek kadar az (gerçek gökyüzünde %3,5'i kalıyor, yukarıya bakınız). Ancak bu, testi bazı açılardan kolaylaştıran bir senaryo değişikliği (parlak yıldızlar hiç düşmüyor); gerekçesi gerçekçilik.
 - **B:** Her şey olduğu gibi kalır. Boş alanlarda yaklaşık %5 Kraliçe yanlış pozitifi kabul edilir.
 
 ## Faz 2 değerlendirmesi — puan formülü (notebook 01) — uygulandı (§13.6)
@@ -191,5 +264,5 @@ Görüntü üçgenlerinde en kısa kenar, çalışma çözünürlüğünde `min_
 
 ## Notebook tarafında sıradakiler
 
-- **Tespit düzeltmesi uygulanınca — `03_degerlendirme.ipynb`:** `evaluate.py` yeni varsayılanlarla yeniden çalıştırıldıktan sonra `results/*.csv` üzerinden karışıklık matrisi, sınıf ve koşul kırılımları, hata örnekleri ve rapor grafikleri.
-- **Gerçek fotoğraflar:** `data/samples/real/` hâlâ boş. Birkaç fotoğraf ve `labels.csv` eklendiğinde 03 notebook'u gerçek set için de rapor üretecek. Doğru etiket için nova.astrometry.net kullanılabilir.
+- **"Uygulanacaklar" listesi uygulanınca — `04_degerlendirme.ipynb`:** yeniden üretilen `results/*.csv` üzerinden karışıklık matrisi, sınıf ve koşul kırılımları, hata örnekleri ve rapor grafikleri.
+- **Gerçek fotoğraflar:** `data/samples/real/` hâlâ boş. Birkaç fotoğraf ve `labels.csv` eklendiğinde 04 notebook'u gerçek set için de rapor üretecek. Doğru etiket için nova.astrometry.net kullanılabilir.
