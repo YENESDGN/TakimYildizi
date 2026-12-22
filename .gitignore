@@ -29,3 +29,6 @@ data/raw/*
 # Sentetik veri: seed ile yeniden üretilir
 data/synthetic/*
 !data/synthetic/.gitkeep
+
+# Impeccable ekran görüntüleri (geçici)
+.impeccable/review/

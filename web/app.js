@@ -7,85 +7,151 @@ const el = (tag, cls, text) => {
   if (text !== undefined) e.textContent = text;
   return e;
 };
-const pct = (v) => `%${Math.round(100 * v)}`;
-const fmt = (v, d = 2) => (v === null || v === undefined || Number.isNaN(v) ? "–" : Number(v).toFixed(d));
+const svgIcon = (id, cls = "ico") => {
+  const s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  s.setAttribute("class", cls);
+  s.setAttribute("aria-hidden", "true");
+  const u = document.createElementNS("http://www.w3.org/2000/svg", "use");
+  u.setAttribute("href", `#${id}`);
+  s.append(u);
+  return s;
+};
+const isNum = (v) => typeof v === "number" && Number.isFinite(v);
+const fmt = (v, d = 2) => (isNum(v)
+  ? v.toLocaleString("tr-TR", { minimumFractionDigits: d, maximumFractionDigits: d })
+  : "–");
+const pct = (v) => (isNum(v) ? `%${Math.round(100 * v)}` : "–");
+// Two decimals hide a miss like 0.7695 < 0.77; show a third digit when that happens.
+const fmtVsThreshold = (v, thr) => (isNum(v) && isNum(thr) && fmt(v) === fmt(thr) && v !== thr ? fmt(v, 3) : fmt(v));
+const clamp01 = (v) => Math.max(0, Math.min(1, isNum(v) ? v : 0));
+
+const MAX_BYTES = 15 * 1024 * 1024;
+const REDUCED = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 const STEPS = [
-  ["gray", "Gri tonlama", "Renkli fotoğraf tek kanala indirildi; büyükse uzun kenar 1600 px'e küçültüldü."],
-  ["background", "Arka plan tahmini", "Büyük çekirdekli (51 px) median filtre: yıldızları silip gökyüzü parlaklığını ve ışık kirliliği gradyanını bırakır."],
-  ["subtracted", "Arka plan çıkarılmış", "Gri görüntüden arka plan çıkarıldı; geriye yıldızlar ve gürültü kaldı."],
-  ["denoised", "Gürültü giderilmiş", "Gauss filtresi (σ = 1) piksel gürültüsünü bastırır, yıldızları korur."],
-  ["mask", "Eşikleme maskesi", "Eşik = medyan + k · 1,4826 · MAD (gürbüz gürültü tahmini). Beyaz pikseller yıldız adayı."],
-  ["components_overlay", "Bağlantılı bileşenler", "8-komşulukla bileşenler: yeşil = kabul (halkalı olanlar en parlak yıldızlar), kırmızı = alan veya uzama filtresine takıldı (uçak izi, sıcak piksel)."],
+  ["gray", "Gri tonlama",
+    "Renkli fotoğraf tek kanala indirildi; büyükse uzun kenar 1600 px'e küçültüldü."],
+  ["background", "Arka plan tahmini",
+    "Büyük çekirdekli (51 px) median filtre yıldızları siler; gökyüzü parlaklığı ve ışık kirliliği gradyanı kalır."],
+  ["subtracted", "Arka plan çıkarılmış",
+    "Gri görüntüden arka plan çıkarıldı; geriye yıldızlar ve gürültü kaldı."],
+  ["denoised", "Gürültü giderilmiş",
+    "Gauss filtresi (σ = 1) piksel gürültüsünü bastırır, yıldızları korur."],
+  ["mask", "Eşikleme maskesi",
+    "Eşik = medyan + k · 1,4826 · MAD (gürbüz gürültü tahmini). Beyaz pikseller yıldız adayıdır."],
+  ["components_overlay", "Bağlantılı bileşenler",
+    "8-komşulukla bulunan bileşenler. Yeşil: kabul edildi, halkalı olanlar en parlak yıldızlar. Kırmızı: alan ya da uzama filtresine takıldı (uçak izi, sıcak piksel)."],
 ];
 
 const TERMS = [
-  ["weighted_inliers", "w_inliers", "Eşleşen şablon yıldızı oranı"],
-  ["residual", "w_residual", "Konum uyumu (1 − hata / r)"],
-  ["brightness_corr", "w_brightness", "Parlaklık sırası uyumu (ρ)"],
-  ["votes", "w_votes", "Üçgen oyları"],
+  ["weighted_inliers", "w_inliers", "Eşleşen şablon yıldızı oranı", (b) => null],
+  ["residual", "w_residual", "Konum uyumu (1 − hata / r)",
+    (b) => (isNum(b.residual_px) ? `ortalama hata ${fmt(b.residual_px)} px, r = ${fmt(b.radius_px, 1)} px` : null)],
+  ["brightness_corr", "w_brightness", "Parlaklık sırası uyumu",
+    (b) => (isNum(b.rho) ? `Spearman ρ = ${fmt(b.rho)}` : null)],
+  ["votes", "w_votes", "Üçgen oyları",
+    (b) => (isNum(b.votes_raw) ? `${b.votes_raw} oy` : null)],
 ];
 
-let catalog = {};
-let lastFile = null;
-let originalUrl = null;
-let current = null;
+const state = {
+  catalog: {},
+  file: null,
+  originalUrl: null,
+  data: null,
+  tab: "result",
+  view: "result",
+  busy: false,
+  stepImages: [],
+  zoomIndex: 0,
+};
 
 /* ---------- start-up ---------- */
 async function init() {
+  const health = $("health");
   try {
-    const h = await (await fetch("/api/health")).json();
-    $("health").textContent = `hazır · ${h.n_constellations} takımyıldızı`;
-    $("health").classList.add("ok");
+    const res = await fetch("/api/health");
+    if (!res.ok) throw new Error();
+    const h = await res.json();
+    health.classList.add("ok");
+    health.querySelector(".txt").textContent = `Sunucu hazır · ${h.n_constellations} takımyıldızı`;
   } catch {
-    $("health").textContent = "sunucuya ulaşılamıyor";
-    $("health").classList.add("bad");
+    health.classList.add("bad");
+    health.querySelector(".txt").textContent = "Sunucuya ulaşılamıyor";
   }
   try {
-    const list = await (await fetch("/api/constellations")).json();
+    const res = await fetch("/api/constellations");
+    if (!res.ok) throw new Error();
+    const list = await res.json();
     const ul = $("constellations");
     for (const c of list) {
-      catalog[c.abbr] = c;
+      state.catalog[c.abbr] = c;
       const li = el("li");
-      li.append(el("span", "", `${c.name_tr} (${c.abbr})`), el("span", "muted", `${c.n_match_stars} yıldız`));
+      li.dataset.abbr = c.abbr;
+      const name = el("span", "name", c.name_tr);
+      name.append(el("span", "abbr", c.abbr));
+      li.append(el("span", "mark"), name, el("span", "n", `${c.n_match_stars} yıldız`));
       ul.append(li);
     }
-  } catch { /* list is optional */ }
+    $("catCount").textContent = String(list.length);
+    $("emptyCount").textContent = `katalogdaki ${list.length} takımyıldızından`;
+  } catch { /* the list is informative only */ }
 }
 
 /* ---------- upload ---------- */
 const drop = $("drop");
-drop.addEventListener("click", (e) => { if (e.target !== $("file")) $("file").click(); });
-drop.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("file").click(); } });
-$("file").addEventListener("change", (e) => { if (e.target.files[0]) handleFile(e.target.files[0]); });
-["dragenter", "dragover"].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.add("over"); }));
-["dragleave", "drop"].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.remove("over"); }));
-drop.addEventListener("drop", (e) => { const f = e.dataTransfer.files[0]; if (f) handleFile(f); });
+const fileInput = $("file");
+drop.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileInput.click(); }
+});
+$("emptyPick").addEventListener("click", () => fileInput.click());
+fileInput.addEventListener("change", () => {
+  if (fileInput.files[0]) handleFile(fileInput.files[0]);
+  fileInput.value = "";
+});
+let dragDepth = 0;
+drop.addEventListener("dragenter", (e) => { e.preventDefault(); dragDepth++; drop.classList.add("over"); });
+drop.addEventListener("dragover", (e) => e.preventDefault());
+drop.addEventListener("dragleave", () => { if (--dragDepth <= 0) { dragDepth = 0; drop.classList.remove("over"); } });
+drop.addEventListener("drop", (e) => {
+  e.preventDefault();
+  dragDepth = 0;
+  drop.classList.remove("over");
+  const f = e.dataTransfer.files[0];
+  if (f) handleFile(f);
+});
+// Dropping anywhere else on the page also works instead of opening the file in the tab.
 window.addEventListener("dragover", (e) => e.preventDefault());
-window.addEventListener("drop", (e) => e.preventDefault());
+window.addEventListener("drop", (e) => {
+  e.preventDefault();
+  const f = e.dataTransfer && e.dataTransfer.files[0];
+  if (f) handleFile(f);
+});
 
-$("kmad").addEventListener("input", (e) => { $("kmadOut").textContent = Number(e.target.value).toFixed(1); });
-$("rerun").addEventListener("click", () => lastFile && recognize(lastFile));
+$("kmad").addEventListener("input", (e) => { $("kmadOut").textContent = fmt(Number(e.target.value), 1); });
+$("rerun").addEventListener("click", () => { if (state.file && !state.busy) recognize(state.file); });
 
 function handleFile(file) {
+  if (state.busy) return;
   if (!["image/jpeg", "image/png"].includes(file.type)) {
-    showError("Yalnızca JPEG ve PNG görseller kabul edilir.");
+    showError(`“${file.name}” açılamadı: yalnızca JPEG ve PNG görseller kabul edilir.`);
     return;
   }
-  if (file.size > 15 * 1024 * 1024) {
-    showError("Dosya 15 MB sınırını aşıyor.");
+  if (file.size > MAX_BYTES) {
+    showError(`“${file.name}” 15 MB sınırını aşıyor (${fmt(file.size / 1048576, 1)} MB). Daha küçük bir dosya seçin.`);
     return;
   }
-  lastFile = file;
-  if (originalUrl) URL.revokeObjectURL(originalUrl);
-  originalUrl = URL.createObjectURL(file);
-  $("filename").textContent = file.name;
+  state.file = file;
+  if (state.originalUrl) URL.revokeObjectURL(state.originalUrl);
+  state.originalUrl = URL.createObjectURL(file);
+  const fn = $("filename");
+  fn.replaceChildren(el("b", "", file.name), document.createTextNode(` · ${fmt(file.size / 1048576, 1)} MB`));
+  fn.hidden = false;
   $("rerun").disabled = false;
   recognize(file);
 }
 
 async function recognize(file) {
-  setState("loading");
+  setBusy(true);
   const fd = new FormData();
   fd.append("file", file);
   fd.append("debug", $("debug").checked ? "true" : "false");
@@ -95,156 +161,306 @@ async function recognize(file) {
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
       const d = data.detail;
-      throw new Error(typeof d === "string" ? d : `Sunucu hatası (${res.status}).`);
+      throw new Error(typeof d === "string" ? d : `Sunucu isteği tamamlayamadı (HTTP ${res.status}). Fotoğrafı yeniden yüklemeyi deneyin.`);
     }
-    current = data;
-    renderResult(data);
+    state.data = data;
+    await renderResult(data);
     renderSteps(data);
-    setState("done");
+    setBusy(false);
   } catch (err) {
-    showError(err.message || "İstek başarısız oldu.");
+    setBusy(false);
+    const msg = err instanceof TypeError
+      ? "Sunucuya ulaşılamadı. Sunucunun (uvicorn api.main:app) çalıştığından emin olup yeniden deneyin."
+      : err.message;
+    showError(msg);
   }
 }
 
-/* ---------- state / tabs ---------- */
-let activeTab = "result";
-function setState(s) {
-  $("empty").classList.toggle("hidden", s !== "empty");
-  $("loading").classList.toggle("hidden", s !== "loading");
-  $("error").classList.add("hidden");
-  const done = s === "done";
-  $("panel-result").classList.toggle("hidden", !done || activeTab !== "result");
-  $("panel-steps").classList.toggle("hidden", !done || activeTab !== "steps");
+/* ---------- state ---------- */
+function setBusy(on) {
+  state.busy = on;
+  $("error").hidden = true;
+  $("rerun").disabled = on || !state.file;
+  drop.setAttribute("aria-busy", String(on));
+  for (const b of document.querySelectorAll(".seg-btn")) b.disabled = on;
+  if (on) {
+    $("empty").hidden = true;
+    $("result").hidden = false;
+    $("result").classList.add("loading");
+    $("imgOriginal").src = state.originalUrl;
+    if (!state.data) {
+      $("result").classList.add("first");
+      $("imgResult").removeAttribute("src");
+      setView("original");
+    }
+    $("busy").hidden = false;
+    selectTab("result");
+  } else {
+    $("busy").hidden = true;
+    $("result").classList.remove("loading");
+    if (!state.data) { $("result").hidden = true; $("empty").hidden = false; }
+  }
 }
-function showError(msg) {
-  setState(current ? "done" : "empty");
-  $("error").textContent = msg;
-  $("error").classList.remove("hidden");
-}
-document.querySelectorAll(".tab").forEach((t) =>
-  t.addEventListener("click", () => {
-    activeTab = t.dataset.tab;
-    document.querySelectorAll(".tab").forEach((x) => x.classList.toggle("active", x === t));
-    if (current) setState("done");
-  }));
 
-/* ---------- original <-> result ---------- */
-function showImage(which) {
-  if (!current) return;
-  $("mainImg").src = which === "original" ? originalUrl : current.annotated_image;
-  $("mainImg").alt = which === "original" ? "Orijinal fotoğraf" : "Sonuç: takımyıldızı çizgileri çizilmiş fotoğraf";
-  $("showOriginal").classList.toggle("active", which === "original");
-  $("showResult").classList.toggle("active", which !== "original");
+function showError(msg) {
+  const box = $("error");
+  box.textContent = msg;
+  box.hidden = false;
 }
-$("showOriginal").addEventListener("click", () => showImage("original"));
-$("showResult").addEventListener("click", () => showImage("result"));
+
+/* ---------- tabs ---------- */
+const tabs = [...document.querySelectorAll(".tab")];
+function selectTab(name) {
+  state.tab = name;
+  for (const t of tabs) {
+    const on = t.dataset.tab === name;
+    t.setAttribute("aria-selected", String(on));
+    t.tabIndex = on ? 0 : -1;
+    $(t.getAttribute("aria-controls")).hidden = !on;
+  }
+}
+tabs.forEach((t, i) => {
+  t.addEventListener("click", () => selectTab(t.dataset.tab));
+  t.addEventListener("keydown", (e) => {
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    const next = tabs[(i + (e.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length];
+    selectTab(next.dataset.tab);
+    next.focus();
+  });
+});
+
+/* ---------- paired view: result / compare / original ---------- */
+const pair = $("pair");
+const cut = $("cut");
+function setView(view) {
+  state.view = view;
+  pair.dataset.view = view;
+  for (const b of document.querySelectorAll(".seg-btn")) b.setAttribute("aria-pressed", String(b.dataset.view === view));
+  const hint = {
+    result: "Takımyıldızı çizgileri ve eşleşen yıldızlar",
+    compare: "Ayırıcıyı sürükleyin: solda orijinal, sağda sonuç",
+    original: "Yüklenen fotoğraf, işlenmeden",
+  }[view];
+  $("plateHint").textContent = hint;
+}
+document.querySelectorAll(".seg-btn").forEach((b) => b.addEventListener("click", () => {
+  if (!state.data) return;
+  pair.classList.remove("sweep");
+  setView(b.dataset.view);
+  if (b.dataset.view === "compare") cut.focus({ preventScroll: true });
+}));
+const setCut = () => pair.style.setProperty("--cut", `${cut.value}%`);
+cut.addEventListener("input", setCut);
+setCut();
+
+// Signature moment: the result layer wipes in over the original once per recognition.
+async function revealResult(src) {
+  const img = $("imgResult");
+  img.src = src;
+  try { await img.decode(); } catch { /* show anyway */ }
+  if (REDUCED.matches) { setView("result"); return; }
+  pair.classList.remove("sweep");
+  setView("original");
+  void pair.offsetWidth;
+  pair.classList.add("sweep");
+  setView("result");
+  setTimeout(() => pair.classList.remove("sweep"), 950);
+}
 
 /* ---------- result rendering ---------- */
-function bar(value, cls = "") {
-  const b = el("div", `bar ${cls}`);
+function meter(value) {
+  const m = el("div", "meter");
   const s = el("span");
-  s.style.width = `${Math.max(0, Math.min(1, value)) * 100}%`;
-  b.append(s);
-  return b;
+  m.append(s);
+  requestAnimationFrame(() => requestAnimationFrame(() => { s.style.width = `${clamp01(value) * 100}%`; }));
+  return m;
 }
 
-function renderResult(d) {
-  showImage("result");
-  $("imgInfo").textContent = `${d.image_size[0]}×${d.image_size[1]} px`;
+function catalogName(abbr) {
+  const c = state.catalog[abbr];
+  return c ? { tr: c.name_tr, en: c.name_en } : { tr: abbr, en: "" };
+}
+
+async function renderResult(d) {
   const sp = d.params.match.score;
+  const ok = d.status === "ok";
+  $("result").classList.remove("first");
+  $("imgInfo").textContent = `${d.image_size[0]} × ${d.image_size[1]} px`;
 
   // verdict
   const v = $("verdict");
   v.replaceChildren();
-  v.className = `card verdict ${d.status === "ok" ? "" : "unknown"}`;
-  if (d.status === "ok") {
-    v.append(el("span", "badge ok", "Tanındı"), el("div", "name", d.name_tr), el("div", "en", `${d.name_en} · ${d.abbr}`));
-    v.append(el("h2", "", "Güven"));
-    v.append(bar(d.confidence, "conf"), el("div", "small", `${pct(d.confidence)} güven · puan ${fmt(d.score)}`));
+  v.className = `verdict ${ok ? "ok" : "unknown"}`;
+  if (ok) {
+    v.append(el("span", "state ok", "Tanındı"));
+    const name = el("h2", "v-name");
+    name.append(svgIcon("i-star"), document.createTextNode(d.name_tr));
+    v.append(name, el("p", "v-sub", `${d.name_en} · ${d.abbr}`));
+    const conf = el("div", "conf");
+    const top = el("div", "conf-top");
+    top.append(el("span", "", "Güven"), el("b", "", pct(d.confidence)));
+    conf.append(top, meter(d.confidence));
+    v.append(conf);
   } else {
-    v.append(el("span", "badge unknown", "Tanınamadı"), el("div", "name", "Takımyıldızı bulunamadı"));
-    const why = [];
-    if (d.n_inliers < sp.min_inliers) why.push(`En iyi aday yalnızca ${d.n_inliers} yıldızla eşleşti (en az ${sp.min_inliers} gerekir).`);
-    if (d.score < sp.min_score) why.push(`En iyi puan ${fmt(d.score)}, eşik ${fmt(sp.min_score)}.`);
-    if (d.n_detected < 4) why.push(`Fotoğrafta yalnızca ${d.n_detected} yıldız tespit edildi.`);
-    const ul = el("ul");
-    for (const w of why) ul.append(el("li", "", w));
-    ul.append(el("li", "", "Daha karanlık bir yerde, daha uzun pozlamayla ve takımyıldızının tamamı karede olacak şekilde çekmeyi deneyin."));
+    v.append(el("span", "state unknown", "Tanınamadı"));
+    v.append(el("h2", "v-name", "Takımyıldızı bulunamadı"));
+    const ul = el("ul", "why");
+    if (d.n_detected < 4) ul.append(el("li", "", `Fotoğrafta yalnızca ${d.n_detected} yıldız tespit edildi.`));
+    if (d.n_inliers < sp.min_inliers) ul.append(el("li", "", `En iyi aday yalnızca ${d.n_inliers} yıldızla eşleşti; en az ${sp.min_inliers} gerekir.`));
+    if (isNum(d.score) && d.score < sp.min_score) ul.append(el("li", "", `En iyi puan ${fmtVsThreshold(d.score, sp.min_score)}, tanıma eşiği ${fmt(sp.min_score)}.`));
+    ul.append(el("li", "tip", "Daha karanlık bir yerde, daha uzun pozlamayla ve takımyıldızının tamamı karede olacak şekilde çekmeyi deneyin. Gelişmiş ayarlardan k_mad değerini düşürmek de sönük yıldızları yakalar."));
     v.append(ul);
   }
 
-  // breakdown
-  const t = $("breakdown");
-  t.replaceChildren();
-  for (const [key, wkey, label] of TERMS) {
+  // catalog highlight
+  for (const li of document.querySelectorAll("#constellations li")) li.classList.toggle("hit", ok && li.dataset.abbr === d.abbr);
+
+  // score breakdown
+  const tb = $("breakdown");
+  tb.replaceChildren();
+  let total = 0;
+  for (const [key, wkey, label, rawFn] of TERMS) {
+    const val = d.breakdown[key];
+    const w = sp[wkey];
+    const contrib = isNum(val) && isNum(w) ? val * w : null;
+    if (isNum(contrib)) total += contrib;
     const tr = el("tr");
     const tdL = el("td");
-    tdL.append(el("div", "", label), bar(d.breakdown[key] ?? 0));
-    tr.append(tdL, el("td", "v", fmt(d.breakdown[key])), el("td", "w", `×${fmt(sp[wkey], 1)}`));
-    t.append(tr);
+    tdL.append(document.createTextNode(label));
+    const raw = rawFn(d.breakdown);
+    if (raw) tdL.append(el("span", "term-raw", raw));
+    const bar = el("div", "term-bar");
+    const fill = el("span");
+    fill.style.width = `${clamp01(val) * 100}%`;
+    bar.append(fill);
+    tdL.append(bar);
+    tr.append(tdL, el("td", "n", fmt(val)), el("td", "n", `× ${fmt(w, 1)}`), el("td", "n", fmt(contrib)));
+    tb.append(tr);
   }
-  $("scoreLine").textContent = `Puan S = Σ ağırlık × terim = ${fmt(d.score)} · tanıma eşiği ${fmt(sp.min_score)}`;
+  const foot = $("scoreFoot");
+  foot.replaceChildren();
+  const score = isNum(d.score) ? d.score : total;
+  const passed = score >= sp.min_score;
+  const trS = el("tr");
+  const tdS = el("td");
+  tdS.colSpan = 3;
+  tdS.append(document.createTextNode("Puan S = Σ ağırlık × terim"));
+  tdS.append(el("span", "term-raw thr", `Tanıma eşiği ${fmt(sp.min_score)}, en az ${sp.min_inliers} eşleşen yıldız`));
+  trS.append(tdS, el("td", `n ${passed ? "pass" : "fail"}`, fmtVsThreshold(score, sp.min_score)));
+  foot.append(trS);
 
   // candidates
-  const ol = $("candidates");
-  ol.replaceChildren();
+  const cb = $("candidates");
+  cb.replaceChildren();
   d.candidates.forEach((c, i) => {
-    const li = el("li", i === 0 && d.status === "ok" ? "top" : "");
-    const row = el("div", "row");
-    const name = catalog[c.abbr] ? `${catalog[c.abbr].name_tr} (${c.abbr})` : c.abbr;
-    row.append(el("span", "", name), el("span", "", fmt(c.score)));
-    li.append(row, bar(c.score));
-    ol.append(li);
+    const tr = el("tr", i === 0 && ok ? "top" : "");
+    const nm = catalogName(c.abbr);
+    const td = el("td");
+    td.append(document.createTextNode(`${nm.tr} (${c.abbr})`));
+    if (i === 0 && ok) td.append(svgIcon("i-star", "star"));
+    if (nm.en) td.append(el("span", "en", nm.en));
+    tr.append(el("td", "n", String(i + 1)), td, el("td", "n", fmtVsThreshold(c.score, sp.min_score)));
+    cb.append(tr);
   });
-  if (!d.candidates.length) ol.append(el("li", "muted", "Aday yok"));
+  if (!d.candidates.length) {
+    const tr = el("tr");
+    const td = el("td", "", "Hiç aday üretilmedi: eşleştirmeye yetecek yıldız yok.");
+    td.colSpan = 3;
+    tr.append(td);
+    cb.append(tr);
+  }
 
   // stats
   const dl = $("stats");
   dl.replaceChildren();
   const tm = d.timing_ms || {};
+  const unit = (val, u) => {
+    const dd = el("dd", "", val);
+    if (u && val !== "–") dd.append(el("small", "", u));
+    return dd;
+  };
   const rows = [
-    ["Tespit edilen yıldız", d.n_detected],
-    ["Eşleşen yıldız", d.n_inliers],
-    ["Ortalama konum hatası", d.breakdown.residual_px !== undefined ? `${fmt(d.breakdown.residual_px)} px` : "–"],
-    ["Tespit süresi", `${fmt(tm.detection, 0)} ms`],
-    ["Eşleştirme süresi", `${fmt(tm.total, 0)} ms`],
-    ["Toplam", `${fmt(tm.pipeline_total, 0)} ms`],
+    ["Tespit edilen yıldız", String(d.n_detected), ""],
+    ["Eşleşen yıldız", String(d.n_inliers), ""],
+    ["Ortalama konum hatası", fmt(d.breakdown.residual_px), "px"],
+    ["Tespit süresi", fmt(tm.detection, 0), "ms"],
+    ["Eşleştirme süresi", fmt(tm.total, 0), "ms"],
+    ["Toplam süre", fmt(tm.pipeline_total, 0), "ms"],
   ];
-  for (const [k, val] of rows) dl.append(el("dt", "", k), el("dd", "", String(val)));
+  for (const [k, val, u] of rows) {
+    const div = el("div");
+    div.append(el("dt", "", k), unit(val, u));
+    dl.append(div);
+  }
+
+  if (window.matchMedia("(max-width: 820px)").matches) {
+    $("tab-result").scrollIntoView({ behavior: REDUCED.matches ? "auto" : "smooth", block: "start" });
+  }
+  await revealResult(d.annotated_image);
 }
 
+/* ---------- intermediate steps ---------- */
 function renderSteps(d) {
   const box = $("steps");
   box.replaceChildren();
+  state.stepImages = [];
   if (!d.debug_images) {
-    box.append(el("p", "muted", "Ara adımlar istenmedi. “Gelişmiş” panelinden “Ara adımları getir” seçeneğini açıp yeniden çalıştırın."));
+    $("stepsCount").textContent = "";
+    const p = el("p", "steps-empty");
+    p.textContent = "Bu çalıştırmada ara adımlar istenmedi. Soldaki “Gelişmiş ayarlar” bölümünde “Ara adımları getir” seçeneğini işaretleyip “Aynı fotoğrafla yeniden çalıştır” düğmesine basın.";
+    box.append(p);
     return;
   }
-  STEPS.forEach(([key, title, text], i) => {
+  STEPS.forEach(([key, title, text]) => {
     if (!d.debug_images[key]) return;
+    const idx = state.stepImages.length;
+    state.stepImages.push({ src: d.debug_images[key], title, text, n: idx + 1 });
     const fig = el("figure", "step");
+    const btn = el("button", "step-btn");
+    btn.type = "button";
+    btn.setAttribute("aria-label", `${idx + 1}. adımı büyüt: ${title}`);
     const img = el("img");
     img.src = d.debug_images[key];
-    img.alt = title;
+    img.alt = "";
     img.loading = "lazy";
-    img.addEventListener("click", () => zoom(img.src, title));
+    btn.append(img);
+    btn.addEventListener("click", () => openZoom(idx));
     const cap = el("figcaption");
-    const b = el("b");
-    b.append(el("span", "n", String(i + 1)), document.createTextNode(title));
-    cap.append(b, el("span", "muted", text));
-    fig.append(img, cap);
+    const h = el("h3", "step-title");
+    h.append(el("span", "step-n", String(idx + 1)), document.createTextNode(title));
+    cap.append(h, el("p", "step-text", text));
+    fig.append(btn, cap);
     box.append(fig);
   });
+  $("stepsCount").textContent = String(state.stepImages.length);
 }
 
-function zoom(src, alt) {
-  const z = el("div", "zoom");
+/* ---------- zoom ---------- */
+const zoom = $("zoom");
+function showZoom(i) {
+  const s = state.stepImages[i];
+  if (!s) return;
+  state.zoomIndex = i;
+  $("zoomTitle").textContent = `${s.n}. ${s.title}`;
+  $("zoomCap").textContent = s.text;
   const img = el("img");
-  img.src = src;
-  img.alt = alt;
-  z.append(img);
-  z.addEventListener("click", () => z.remove());
-  document.body.append(z);
+  img.src = s.src;
+  img.alt = s.title;
+  $("zoomStage").replaceChildren(img);
+  $("zoomPrev").disabled = i === 0;
+  $("zoomNext").disabled = i === state.stepImages.length - 1;
 }
+function openZoom(i) {
+  showZoom(i);
+  zoom.showModal();
+}
+$("zoomClose").addEventListener("click", () => zoom.close());
+$("zoomPrev").addEventListener("click", () => showZoom(state.zoomIndex - 1));
+$("zoomNext").addEventListener("click", () => showZoom(state.zoomIndex + 1));
+zoom.addEventListener("keydown", (e) => {
+  if (e.key === "ArrowLeft") showZoom(state.zoomIndex - 1);
+  if (e.key === "ArrowRight") showZoom(state.zoomIndex + 1);
+});
+zoom.addEventListener("click", (e) => { if (e.target === zoom) zoom.close(); });
 
 init();

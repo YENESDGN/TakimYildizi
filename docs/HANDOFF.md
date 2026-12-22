@@ -498,3 +498,9 @@ Henüz `results/*.csv` yok (Faz 4). Faz 2'de nokta kümesi düzeyinde ölçülen
   - `Catalog.cache` alanı eklendi (serileştirilmez).
   - Uygulama notu: 3 noktalı hipotez dönüşümleri, binlerce hipotezi tek seferde işlemek için kapalı form en küçük kareler benzerliğiyle kestiriliyor. Matematiksel olarak `estimateAffinePartial2D` ile aynı modeldir, yansıma içermez. Yeniden merkezleme adımları ve son yeniden kestirme `cv2.estimateAffinePartial2D` ile yapılıyor.
 - 2026-12-21, Faz 1: `ScoreParams` ağırlıkları spesifikasyondaki `(w1, w2, w3, w4)` tuple'ı yerine adlandırılmış alanlar oldu: `w_inliers`, `w_residual`, `w_brightness`, `w_votes`. Spesifikasyonun eşik sabitleri de parametre oldu: `min_matches_for_corr` (3), `n_candidates` (3).
+- 2026-12-22, web arayüzü yeniden tasarlandı (Impeccable ile; API ve özellikler değişmedi):
+  - Lacivert kabuk, açık çalışma zemini (projektörde okunurluk için), kırmızı yalnızca yıldızlar ve eşleşen takımyıldızı için. Yazı tipleri `web/fonts/` içinde yerel (Alegreya, Alegreya Sans); CDN yok.
+  - Sonuç görüntüsünde üç görünüm var: Sonuç / Karşılaştır (sürüklenebilir ayırıcı) / Orijinal.
+  - Puan dökümü artık terim × ağırlık = katkı tablosu; toplam puan eşikle karşılaştırılıyor. Eşiğe çok yakın puanlar 3 haneyle gösteriliyor (ör. 0,766 < 0,77).
+  - Ara adımlar numaralı şekiller olarak gösteriliyor. Büyütme penceresinde önceki/sonraki geçişi var ve pikseller yumuşatılmadan gösteriliyor.
+  - Tasarım kararları `DESIGN.md`'de, ürün bilgisi `PRODUCT.md`'de.

@@ -4,101 +4,150 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Takımyıldızı Tanıma</title>
+  <link rel="preload" href="fonts/alegreya-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header class="topbar">
-    <div>
+  <svg width="0" height="0" class="sprite" aria-hidden="true">
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V4m0 0L7.5 8.5M12 4l4.5 4.5M5 14v4.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.5l2.4 5.6 6.1.5-4.6 4 1.4 5.9L12 16.4l-5.3 3.1 1.4-5.9-4.6-4 6.1-.5z" fill="currentColor"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-prev" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-redo" viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.1-5M19 4v4h-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  </svg>
+
+  <header class="shell-head">
+    <div class="brand">
       <h1>Takımyıldızı Tanıma</h1>
-      <p class="sub">Klasik görüntü işleme ile yıldız tespiti ve üçgen tabanlı eşleştirme</p>
+      <p>Klasik görüntü işleme: yıldız tespiti ve üçgen değişmezleriyle katalog eşleştirmesi</p>
     </div>
-    <span id="health" class="pill">bağlanıyor…</span>
+    <p id="health" class="health" role="status"><span class="dot"></span><span class="txt">bağlanıyor…</span></p>
   </header>
 
-  <main class="layout">
-    <aside class="side">
-      <section class="card">
+  <div class="shell">
+    <aside class="rail" aria-label="Fotoğraf ve ayarlar">
+      <section class="rail-block">
+        <h2 class="rail-h">Fotoğraf</h2>
         <label id="drop" class="drop" tabindex="0">
           <input id="file" type="file" accept="image/jpeg,image/png" hidden>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 5.5H19l-4.4 3.2 1.7 5.3L12 13.8 7.7 17l1.7-5.3L5 8.5h5.2z"/></svg>
-          <strong>Fotoğrafı buraya sürükleyin</strong>
-          <span>ya da tıklayıp seçin · JPEG / PNG · en fazla 15 MB</span>
+          <svg class="ico" aria-hidden="true"><use href="#i-upload"/></svg>
+          <strong>Fotoğrafı buraya bırakın</strong>
+          <span>ya da tıklayıp seçin<br>JPEG veya PNG, en fazla 15 MB</span>
         </label>
-        <p id="filename" class="muted small"></p>
+        <p id="filename" class="filename" hidden></p>
       </section>
 
-      <section class="card">
-        <details id="advanced">
-          <summary>Gelişmiş</summary>
+      <section class="rail-block">
+        <details id="advanced" class="adv">
+          <summary>Gelişmiş ayarlar</summary>
           <div class="field">
-            <label for="kmad">Eşik katsayısı <code>k_mad</code>: <output id="kmadOut">4.0</output></label>
+            <div class="field-top">
+              <label for="kmad">Eşik katsayısı <code>k_mad</code></label>
+              <output id="kmadOut" for="kmad">4,0</output>
+            </div>
             <input id="kmad" type="range" min="2" max="8" step="0.5" value="4">
-            <p class="muted small">Eşik = medyan + k · 1,4826 · MAD. Küçük değer daha çok (sönük) yıldız ama daha çok gürültü demektir.</p>
+            <div class="range-ends" aria-hidden="true"><span>2: daha çok yıldız</span><span>8: daha az gürültü</span></div>
+            <p class="hint">Eşik = medyan + k · 1,4826 · MAD. Küçük değer sönük yıldızları da yakalar, gürültüyü de.</p>
           </div>
           <label class="check"><input id="debug" type="checkbox" checked> Ara adımları getir</label>
-          <button id="rerun" class="btn" type="button" disabled>Aynı fotoğrafla yeniden çalıştır</button>
+          <button id="rerun" class="btn btn-rail" type="button" disabled>
+            <svg class="ico" aria-hidden="true"><use href="#i-redo"/></svg>Aynı fotoğrafla yeniden çalıştır
+          </button>
         </details>
       </section>
 
-      <section class="card">
-        <h2>Katalogdaki takımyıldızları</h2>
-        <ul id="constellations" class="cons"></ul>
+      <section class="rail-block rail-cat">
+        <h2 class="rail-h">Katalog <span id="catCount" class="rail-count"></span></h2>
+        <ul id="constellations" class="cat"></ul>
       </section>
     </aside>
 
-    <section class="content">
-      <nav class="tabs" role="tablist">
-        <button class="tab active" data-tab="result" role="tab">Sonuç</button>
-        <button class="tab" data-tab="steps" role="tab">Ara adımlar</button>
-      </nav>
-
-      <div id="empty" class="placeholder">
-        <p>Bir gece gökyüzü fotoğrafı yükleyin. Sistem yıldızları bulur, hangi takımyıldızına ait olduğunu belirler ve çizgileri fotoğrafın üzerine çizer.</p>
+    <main class="work">
+      <div class="tabs" role="tablist" aria-label="Görünüm">
+        <button id="tab-result" class="tab" role="tab" aria-selected="true" aria-controls="view-result" data-tab="result">Sonuç</button>
+        <button id="tab-steps" class="tab" role="tab" aria-selected="false" aria-controls="view-steps" data-tab="steps" tabindex="-1">Ara adımlar <span id="stepsCount" class="tab-count"></span></button>
+        <p id="imgInfo" class="tabs-meta"></p>
       </div>
 
-      <div id="loading" class="placeholder hidden">
-        <div class="spinner" aria-hidden="true"></div>
-        <p>Yıldızlar tespit ediliyor ve eşleştiriliyor…</p>
-      </div>
+      <div id="error" class="alert" role="alert" hidden></div>
 
-      <div id="error" class="alert hidden" role="alert"></div>
+      <section id="view-result" class="view" role="tabpanel" aria-labelledby="tab-result">
+        <div id="empty" class="empty">
+          <svg class="empty-star" aria-hidden="true"><use href="#i-star"/></svg>
+          <h2>Bir gece gökyüzü fotoğrafı yükleyin</h2>
+          <p>Sistem yıldızları bulur, <span id="emptyCount">katalogdaki takımyıldızlarından</span> hangisi olduğunu belirler ve çizgilerini fotoğrafın üzerine çizer. Her adım “Ara adımlar” sekmesinde görünür.</p>
+          <button id="emptyPick" class="btn btn-primary" type="button">
+            <svg class="ico" aria-hidden="true"><use href="#i-upload"/></svg>Fotoğraf seç
+          </button>
+        </div>
 
-      <div id="panel-result" class="panel hidden">
-        <div class="viewer card">
-          <div class="viewer-bar">
-            <div class="seg" role="group" aria-label="Görüntü">
-              <button id="showResult" class="seg-btn active" type="button">Sonuç</button>
-              <button id="showOriginal" class="seg-btn" type="button">Orijinal</button>
+        <div id="result" class="result" hidden>
+          <figure class="plate">
+            <div class="plate-bar">
+              <div class="seg" role="group" aria-label="Görüntü">
+                <button class="seg-btn" type="button" data-view="result" aria-pressed="true">Sonuç</button>
+                <button class="seg-btn" type="button" data-view="compare" aria-pressed="false">Karşılaştır</button>
+                <button class="seg-btn" type="button" data-view="original" aria-pressed="false">Orijinal</button>
+              </div>
+              <span id="plateHint" class="plate-hint"></span>
             </div>
-            <span id="imgInfo" class="muted small"></span>
-          </div>
-          <img id="mainImg" alt="Sonuç görüntüsü">
-        </div>
+            <div id="pair" class="pair" data-view="result">
+              <img id="imgOriginal" class="pair-img" alt="Orijinal fotoğraf">
+              <img id="imgResult" class="pair-img pair-top" alt="Sonuç: takımyıldızı çizgileri çizilmiş fotoğraf">
+              <div class="pair-handle" aria-hidden="true"><span></span></div>
+              <input id="cut" class="pair-range" type="range" min="0" max="100" value="50" aria-label="Orijinal ile sonucu karşılaştır">
+              <div id="busy" class="busy" hidden>
+                <div class="busy-bar"></div>
+                <p>Yıldızlar tespit ediliyor ve eşleştiriliyor…</p>
+              </div>
+            </div>
+          </figure>
 
-        <div class="cards">
-          <div id="verdict" class="card verdict"></div>
-          <div class="card">
-            <h2>Puan dökümü</h2>
-            <table id="breakdown" class="breakdown"></table>
-            <p id="scoreLine" class="muted small"></p>
-          </div>
-          <div class="card">
-            <h2>İlk 3 aday</h2>
-            <ol id="candidates" class="candidates"></ol>
-          </div>
-          <div class="card">
-            <h2>Ayrıntılar</h2>
-            <dl id="stats" class="stats"></dl>
-          </div>
-        </div>
-      </div>
+          <div class="side">
+            <section id="verdict" class="verdict" aria-live="polite"></section>
 
-      <div id="panel-steps" class="panel hidden">
-        <p class="muted">İşlem hattının her adımı, iç çalışma çözünürlüğünde (uzun kenar en fazla 1600 px).</p>
+            <section class="block">
+              <h2 class="block-h">Puan dökümü</h2>
+              <table class="tbl score">
+                <thead><tr><th scope="col">Terim</th><th scope="col" class="n">Değer</th><th scope="col" class="n">Ağırlık</th><th scope="col" class="n">Katkı</th></tr></thead>
+                <tbody id="breakdown"></tbody>
+                <tfoot id="scoreFoot"></tfoot>
+              </table>
+            </section>
+
+            <section class="block">
+              <h2 class="block-h">İlk 3 aday</h2>
+              <table class="tbl cands">
+                <thead><tr><th scope="col" class="n">Sıra</th><th scope="col">Takımyıldızı</th><th scope="col" class="n">Puan</th></tr></thead>
+                <tbody id="candidates"></tbody>
+              </table>
+            </section>
+          </div>
+
+          <dl id="stats" class="stats"></dl>
+        </div>
+      </section>
+
+      <section id="view-steps" class="view" role="tabpanel" aria-labelledby="tab-steps" hidden>
+        <p class="lede">İşlem hattının altı adımı, sırasıyla. Görüntüler iç çalışma çözünürlüğündedir (uzun kenar en fazla 1600 px). Büyütmek için bir görüntüye tıklayın; büyütmede pikseller yumuşatılmadan gösterilir.</p>
         <div id="steps" class="steps"></div>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="zoom" class="zoom" aria-labelledby="zoomTitle">
+    <div class="zoom-bar">
+      <p id="zoomTitle" class="zoom-title"></p>
+      <div class="zoom-nav">
+        <button id="zoomPrev" class="icon-btn" type="button" aria-label="Önceki adım"><svg class="ico" aria-hidden="true"><use href="#i-prev"/></svg></button>
+        <button id="zoomNext" class="icon-btn" type="button" aria-label="Sonraki adım"><svg class="ico" aria-hidden="true"><use href="#i-next"/></svg></button>
+        <button id="zoomClose" class="icon-btn" type="button" aria-label="Kapat"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button>
       </div>
-    </section>
-  </main>
+    </div>
+    <div id="zoomStage" class="zoom-stage"></div>
+    <p id="zoomCap" class="zoom-cap"></p>
+  </dialog>
 
   <script src="app.js"></script>
 </body>
