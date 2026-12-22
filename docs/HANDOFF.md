@@ -2,7 +2,7 @@
 
 Bu dosya notebook tarafının tek bilgi kaynağıdır. Her faz sonunda güncellenir. Notebook tarafının geri bildirimi: [`notebooks/FINDINGS.md`](../notebooks/FINDINGS.md).
 
-_Son güncelleme: 2026-12-22 (Faz 4)_
+_Son güncelleme: 2026-12-22 (Faz 5)_
 
 ## 1. Durum
 
@@ -13,7 +13,7 @@ _Son güncelleme: 2026-12-22 (Faz 4)_
 | 2 | Üçgen eşleştirme, puanlama, `make_point_set` (+ §13 yeniden merkezleme, `min_side_px`) | **bitti**: FINDINGS varyant A (§13.6) ile top-1 0.945 (hedef ≥ 0.90), boş alanda "tanınamadı" 0.970 | 2026-12-22 |
 | 3 | Yıldız tespiti, `render_star_field`, `make_synthetic.py` | **bitti**: parlak yıldız (m ≤ 3) recall 1.000, konum hatası 0.046 px | 2026-12-22 |
 | 4 | Pipeline, çizim, `evaluate.py` | **bitti**: `results/eval_synthetic.csv` üretildi; uçtan uca top-1 0.76 (sıcak pikseller, bkz. §7) | 2026-12-22 |
-| 5 | API | açık | |
+| 5 | API | **bitti**: 7 API testi yeşil (EXIF yönelimi dahil) | 2026-12-22 |
 | 6 | Web arayüzü | açık | |
 
 **Notebook tarafı şu an ne yapabilir:**
@@ -191,6 +191,33 @@ ascii_fold(text) -> str
 - Köşeye ad ve güven yüzdesi yazılır.
 - **OpenCV yazı tipleri yalnızca ASCII destekler.** Bu yüzden görüntüdeki etiket ASCII'ye katlanır ("Avci %51"); Türkçe ad web arayüzünde HTML olarak gösterilir.
 - Sonuç "unknown" ise görüntüye yalnızca "Taninamadi" etiketi yazılır. Hedef imzalar için [IDE_PROMPT.md §4](IDE_PROMPT.md).
+
+### API (`api/main.py`)
+
+`uvicorn api.main:app` komutuyla çalışır. Katalog açılışta bir kez yüklenir. `web/` klasörü `/` adresinden statik olarak servis edilir.
+
+- **`GET /api/health`** → `{status, version, n_constellations, catalog_built_at}`
+- **`GET /api/constellations`** → `[{abbr, name_tr, name_en, n_stars, n_match_stars, n_lines}]` (etkin takımyıldızları)
+- **`POST /api/recognize`** (multipart)
+  - Alanlar:
+    - `file`: JPEG veya PNG, ≤ 15 MB
+    - `debug`: bool, varsayılan false
+    - `k_mad`: float, isteğe bağlı, 1–10 arası; gelişmiş panel için
+  - Yanıt:
+    - `MatchResult` alanlarının tamamı
+    - `name_tr`, `name_en`, `image_size` [w, h]
+    - `stars` (`Star` dict listesi, orijinal px)
+    - `lines_px` [[x1, y1, x2, y2]] (orijinal px)
+    - `annotated_image` (data URL, JPEG; uzun kenarı en fazla 2000 px)
+    - `params` (kullanılan `PipelineParams`)
+    - `debug=true` verilirse `debug_images`: `{gray, background, subtracted, denoised, mask, components_overlay}`, her biri PNG data URL; float görüntüler `debug_to_u8` ile gerilmiş.
+  - Hatalar:
+    - 415: tür JPEG ya da PNG değil
+    - 413: dosya 15 MB'tan büyük
+    - 400: boş ya da çözülemeyen görsel
+    - 422: `k_mad` aralık dışında ya da `file` eksik
+- EXIF yönelimi `cv2.imdecode(IMREAD_COLOR)` ile uygulanır; test edildi. Koordinatlar yönelimi düzeltilmiş görüntüye göredir.
+- Sabitler `ApiSettings` sınıfındadır: yükleme sınırı, kabul edilen türler, JPEG kalitesi, gösterim boyutu, `k_mad` aralığı.
 
 ## 4. Parametreler (`core/config.py`)
 
@@ -421,6 +448,7 @@ Henüz `results/*.csv` yok (Faz 4). Faz 2'de nokta kümesi düzeyinde ölçülen
   - Hızlı deneme (40 görüntü): uçtan uca top-1 sıcak pikselli görüntülerde 30/40, sıcak pikselsiz görüntülerde 37/40. Nokta kümesi düzeyinde 0.945.
   - Spesifikasyonda olmayan bir adım gerektiği için çözüm uygulanmadı. Seçenekler: gürültü gidermeden önce 3×3 median, alanı gürültü giderilmemiş maskeden ölçmek, keskinlik (tepe / akı) filtresi.
   - **Notebook 02'de ölçülmeli, onay gerekir.**
+- `fastapi.testclient` / Starlette, `httpx` için kullanımdan kaldırma (deprecation) uyarısı veriyor ve `httpx2` öneriyor. Spesifikasyon `httpx` dediği için değiştirilmedi; testler çalışıyor.
 - Eşik yöntemleri: `otsu` sentetik görüntülerde çok az yıldız buluyor (UMa örneğinde 8; `mad` ve `adaptive` 25). Arka planı çıkarılmış görüntünün histogramı tek tepeli olduğu için Otsu'nun bu işe uygun olmaması bekleniyor.
 - `adaptive_block_size` ve `adaptive_c` varsayılanları ayarlanmadı; notebook 02'de taranmalı.
 - **[Faz 3] Sıcak pikseller yanlış yıldız üretiyor.**
@@ -429,6 +457,7 @@ Henüz `results/*.csv` yok (Faz 4). Faz 2'de nokta kümesi düzeyinde ölçülen
   - Hızlı deneme (40 görüntü): uçtan uca top-1 sıcak pikselli görüntülerde 30/40, sıcak pikselsiz görüntülerde 37/40. Nokta kümesi düzeyinde 0.945.
   - Spesifikasyonda olmayan bir adım gerektiği için çözüm uygulanmadı. Seçenekler: gürültü gidermeden önce 3×3 median, alanı gürültü giderilmemiş maskeden ölçmek, keskinlik (tepe / akı) filtresi.
   - **Notebook 02'de ölçülmeli, onay gerekir.**
+- `fastapi.testclient` / Starlette, `httpx` için kullanımdan kaldırma (deprecation) uyarısı veriyor ve `httpx2` öneriyor. Spesifikasyon `httpx` dediği için değiştirilmedi; testler çalışıyor.
 - Eşik yöntemleri: `otsu` sentetik görüntülerde çok az yıldız buluyor (UMa örneğinde 8; `mad` ve `adaptive` 25). Arka planı çıkarılmış görüntünün histogramı tek tepeli olduğu için Otsu'nun bu işe uygun olmaması bekleniyor.
 - `adaptive_block_size` ve `adaptive_c` varsayılanları ayarlanmadı; notebook 02'de taranmalı.
 
@@ -440,6 +469,7 @@ Henüz `results/*.csv` yok (Faz 4). Faz 2'de nokta kümesi düzeyinde ölçülen
   - `core.catalog.gnomonic_unproject` ve `Constellation.project` eklendi.
   - `MatchParams` sınıfına `r_frac_coarse`, `recenter_top_k`, `recenter_iters` ve `min_side_px` eklendi.
   - `MatchResult` sınıfına `tangent_ra_deg` ve `tangent_dec_deg` eklendi. `transform` artık bu teğet noktasına göredir.
+- 2026-12-22, Faz 5: `api/main.py` eklendi; `api` paketi `pyproject` içinde kuruluma dahil edildi.
 - 2026-12-22, Faz 4:
   - `core.pipeline.run` ve `core.render` eklendi (`render_result`, `project_template`, `project_lines`, `ascii_fold`).
   - `scripts/evaluate.py` eklendi.
