@@ -1,12 +1,64 @@
 # Notebook bulguları — IDE tarafı için öneriler
 
-_Son güncelleme: 2026-12-21 (Faz 2 sonrası) · Kaynaklar: [`00_veri_kesfi.ipynb`](00_veri_kesfi.ipynb), [`01_eslestirme_saglamlik.ipynb`](01_eslestirme_saglamlik.ipynb)_
+_Son güncelleme: 2026-12-22 (Faz 3–6 sonrası) · Kaynaklar: [`00_veri_kesfi.ipynb`](00_veri_kesfi.ipynb), [`01_eslestirme_saglamlik.ipynb`](01_eslestirme_saglamlik.ipynb), [`02_tespit_ayari.ipynb`](02_tespit_ayari.ipynb)_
 
 Bu dosya notebook tarafının IDE tarafına geri bildirimidir. Bir faza başlamadan önce okunmalı. "Onay gerekir" olarak işaretlenen maddeler kullanıcı onaylamadan uygulanmaz.
 
 ---
 
-## Faz 2 değerlendirmesi — puan formülü (notebook 01)
+## Faz 3–4 değerlendirmesi — yıldız tespiti (notebook 02)
+
+**Teşhis.** Uçtan uca top-1'in 0,76'da kalmasının sebebi tespit:
+- Sentetik bir takımyıldızı görüntüsünde yaklaşık 11 gerçek kaynak var, `top_n` ise 25. Boş kalan yerleri sıcak pikseller ve k_mad 4'te gürültü lekeleri dolduruyor. Bu sahte noktalar eşleştiriciye yoğun alan gibi görünüyor.
+- Gauss gürültü giderme tek piksellik sıçramayı birkaç piksele yayıyor, bu yüzden `min_area = 2` onu elemiyor (notebook 02, bölüm 2'deki görsel).
+- k_mad'i tek başına artırmak işe yaramıyor: sıcak pikseller parlak.
+- **Not:** `evaluate.py`'deki precision, sentetik görüntülerde yapısal olarak sınırlı (gerçek kaynak sayısı < `top_n`). Tek başına değil, top-1 ile birlikte okunmalı.
+
+**Karşılaştırma** (160 sahne: 10 × 12 takımyıldızı + 40 boş alan; 30 sıcak piksel; güncel `MatchParams`):
+
+| Varyant | top-1 | precision | parlak recall | boş alanda tanınamadı |
+|---|---|---|---|---|
+| varsayılan (k_mad 4) | 0.758 | 0.438 | 0.998 | 0.925 |
+| k_mad 5 | 0.733 | 0.438 | 0.998 | 0.900 |
+| median 3×3 + k_mad 4 | 0.817 | 0.525 | 0.998 | 0.900 |
+| **median 3×3 + k_mad 5** | **0.917** | 0.984 | 0.998 | **0.950** |
+| keskinlik filtresi 0.5 + k_mad 5 | 0.917 | 1.000 | 0.998 | 0.950 |
+| min_area 15 | 0.858 | 0.798 | 0.998 | 1.000 |
+| *referans: sıcak pikselsiz, k_mad 5* | 0.917 | 0.993 | 0.998 | 0.950 |
+
+Keskin PSF'li sette (σ 0,6–1,0 px) median 3×3 + k_mad 5 ve keskinlik filtresi aynı sonucu veriyor (0,917), yıldız kaybı yok. Eşik yöntemlerinde MAD en iyisi; Otsu recall 0,56, adaptif (c = −5) MAD ile aynı.
+
+### Önerilen değişiklikler
+
+| # | Değişiklik | Tür | Öneri |
+|---|---|---|---|
+| 1 | Sıcak piksel ayıklama | **algoritma adımı — onay gerekir** | Gri görüntüye, **küçültmeden önce, orijinal çözünürlükte** 3×3 medyan filtre. Yeni `DetectionParams` alanı: `hot_pixel_median_ksize: int = 3` (0 = kapalı). Debug çıktısındaki `gray` bu filtreden sonraki görüntü olur. |
+| 2 | `k_mad` | varsayılan | 4.0 → **5.0** |
+| — | `threshold_method`, `adaptive_c` | — | değişmiyor (`mad`, −5) |
+
+**Neden median, neden orijinal çözünürlük?**
+- Median 3×3 tuz-biber gürültüsüne karşı klasik yöntem; raporda da doğrudan anlatılabilir.
+- Gerçek bir 12 MP fotoğraf çalışma çözünürlüğüne yaklaşık 0,4 oranında küçültülüyor. Küçültmeden sonra yıldızlar 1–2 piksele iniyor; o noktada uygulanan 3×3 median sönük yıldızları da silebilir. Tam çözünürlükte ise sıcak piksel tek piksel, yıldız birkaç piksel.
+- Keskinlik filtresi sentetik sette aynı sonucu veriyor, ama çalışma çözünürlüğünde σ < 0,5 px olan gerçek yıldızları reddedebilir. Ayrıca yeni bir eşik parametresi getiriyor.
+
+**Beklenen etki** (sentetik): uçtan uca top-1 0,76 → yaklaşık 0,92; boş alanda "tanınamadı" yaklaşık 0,95.
+
+## Faz 2 sonrası — Kraliçe ve `min_inliers` (notebook 01, bölüm 10)
+
+`drop_mode="faintest"` Kraliçe sorununu **çözmüyor**: %20 eksiltme 5 yıldızlı Kraliçe'den yine bir yıldız siliyor. Gerçek fotoğrafa daha yakın bir senaryo denendi: fotoğrafın sınır kadiri $L \sim U(3{,}5;\ 4{,}5)$, ondan sönük her yıldız siliniyor. Nokta kümesi düzeyinde, güncel varsayılanlarla (sınıf başına 20 pozitif, 300 boş alan):
+
+| Eksiltme | min_inliers | top-1 | Kraliçe | boş alanda tanınamadı |
+|---|---|---|---|---|
+| random (spesifikasyon testi) | 4 | 0.975 | 0.90 | 0.947 (16 FP, hepsi Kraliçe) |
+| random | 5 | 0.885 | 0.00 | 1.000 |
+| kadir sınırı | 4 | 0.995 | 1.00 | 0.947 |
+| kadir sınırı | 5 | **0.990** | **0.95** | **1.000** |
+
+**Karar senin (onay gerekir).** İki seçenek var:
+- **A (önerim):** `min_inliers = 5`. Spesifikasyon testi (`test_top1_accuracy_point_sets`) rastgele eksiltme yerine kadir sınırı senaryosuyla koşar. Bunun için `make_point_set`'e `drop_mode="maglimit"` ve `mag_limit_range=(3.5, 4.5)` eklenir. Gerçekçi senaryoda Kraliçe yanlış pozitifleri tamamen gidiyor, bedeli yok denecek kadar az. Ancak bu, testi bazı açılardan kolaylaştıran bir senaryo değişikliği (parlak yıldızlar hiç düşmüyor); gerekçesi gerçekçilik.
+- **B:** Her şey olduğu gibi kalır. Boş alanlarda yaklaşık %5 Kraliçe yanlış pozitifi kabul edilir.
+
+## Faz 2 değerlendirmesi — puan formülü (notebook 01) — uygulandı (§13.6)
 
 **Teşhis doğrulandı.** Eşleştirici doğru takımyıldızının adayını test setinde %98,5 oranında üretiyor; bunların %96,5'inde en az 4 eşleşme var. Kayıp puanlamada:
 - En ayırt edici iki bilgi, ağırlıksız eşleşme oranı $n/M$ (doğru adayda ortalama 0,77, en iyi yanlış adayda 0,38) ve artık terimi (0,97'ye karşı 0,82).
@@ -34,7 +86,7 @@ Bu dosya notebook tarafının IDE tarafına geri bildirimidir. Bir faza başlama
 - A ile top-1 0,467'den 0,707'ye çıkıyor.
 - Test seti aynı kalıyor (0,938 → 0,932). 25° eksendeki fark (0,855 → 0,825) örnekleme hatası düzeyinde.
 
-### Önerilen değişiklikler
+### Önerilen değişiklikler (uygulandı, §13.6)
 
 | # | Değişiklik | Tür | Mevcut | Öneri |
 |---|---|---|---|---|
@@ -59,13 +111,7 @@ Hepsi birlikte uygulandığında test setinde (seed 20) beklenen sonuçlar:
 
 ### Bilinen sınır: Kraliçe
 
-Önerilen yapılandırmada boş alan yanlış pozitiflerinin **hepsi** Kraliçe'den geliyor (400 boş alanda 19). Bunun sebebi şu:
-- 5 yıldızlı şablondan sentetik üreteç %20'yi parlaklıktan bağımsız sildiği için çoğu zaman geriye 4 yıldız kalıyor.
-- 4 yıldız, bir üçgen artı tek bir doğrulama demek; tesadüften zor ayrılıyor.
-
-"En az 2 bağımsız eşleşme" kapısı yanlış pozitifleri sıfırlıyor ama sentetik testte Kraliçe'yi tamamen tanınamaz hale getiriyor. **Şimdilik önerilmiyor.**
-
-Gerçek fotoğrafta Kraliçe'nin 5 yıldızının hepsi 3,4 kadirden parlak ve rastgele düşmez. Faz 3'te sentetik üretece "önce sönük yıldızlar düşer" seçeneği (örneğin `drop_mode="faintest"`) eklenirse bu karar yeniden ölçülebilir. Bu bir spesifikasyon eklemesi, **onay gerekir.**
+Güncel durum için yukarıdaki "Faz 2 sonrası — Kraliçe ve `min_inliers`" bölümüne bakınız.
 
 ## Faz 1 doğrulaması (notebook 00, bölüm 11)
 
@@ -145,5 +191,5 @@ Görüntü üçgenlerinde en kısa kenar, çalışma çözünürlüğünde `min_
 
 ## Notebook tarafında sıradakiler
 
-- **Faz 3 sonrası — `02_tespit_ayari.ipynb`:** MAD, Otsu ve adaptif eşik karşılaştırması; `k_mad` ve arka plan çekirdeği taraması; ara adım görselleri. Önerilen puan yapılandırması uygulandıysa, `render_star_field` görüntüleriyle uçtan uca yeniden ölçüm.
-- **Faz 4 sonrası — `03_degerlendirme.ipynb`:** `results/*.csv` üzerinden karışıklık matrisi, rapor grafikleri ve hata örnekleri.
+- **Tespit düzeltmesi uygulanınca — `03_degerlendirme.ipynb`:** `evaluate.py` yeni varsayılanlarla yeniden çalıştırıldıktan sonra `results/*.csv` üzerinden karışıklık matrisi, sınıf ve koşul kırılımları, hata örnekleri ve rapor grafikleri.
+- **Gerçek fotoğraflar:** `data/samples/real/` hâlâ boş. Birkaç fotoğraf ve `labels.csv` eklendiğinde 03 notebook'u gerçek set için de rapor üretecek. Doğru etiket için nova.astrometry.net kullanılabilir.
