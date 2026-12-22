@@ -2,7 +2,7 @@
 
 Bu dosya notebook tarafının tek bilgi kaynağıdır. Her faz sonunda güncellenir. Notebook tarafının geri bildirimi: [`notebooks/FINDINGS.md`](../notebooks/FINDINGS.md).
 
-_Son güncelleme: 2026-12-22 (Faz 5)_
+_Son güncelleme: 2026-12-22 (Faz 6, bütün fazlar tamamlandı)_
 
 ## 1. Durum
 
@@ -14,7 +14,7 @@ _Son güncelleme: 2026-12-22 (Faz 5)_
 | 3 | Yıldız tespiti, `render_star_field`, `make_synthetic.py` | **bitti**: parlak yıldız (m ≤ 3) recall 1.000, konum hatası 0.046 px | 2026-12-22 |
 | 4 | Pipeline, çizim, `evaluate.py` | **bitti**: `results/eval_synthetic.csv` üretildi; uçtan uca top-1 0.76 (sıcak pikseller, bkz. §7) | 2026-12-22 |
 | 5 | API | **bitti**: 7 API testi yeşil (EXIF yönelimi dahil) | 2026-12-22 |
-| 6 | Web arayüzü | açık | |
+| 6 | Web arayüzü | **bitti**: `uvicorn api.main:app` ile yerel demo; README'de adımlar var | 2026-12-22 |
 
 **Notebook tarafı şu an ne yapabilir:**
 - Katalog: `load_catalog()`, izdüşüm fonksiyonları, `Constellation.project` (Faz 1).
@@ -30,6 +30,8 @@ pip install -e .                    # notebook'larda `import core` için
 python scripts/download_data.py     # data/raw/ + MANIFEST.json
 python scripts/build_catalog.py     # data/catalog.json (commit'li; ham veri değişmedikçe gerekmez)
 pytest
+uvicorn api.main:app                # web demo: http://127.0.0.1:8000/
+python scripts/evaluate.py --set synthetic --seed 0
 ```
 
 Geliştirme ortamı: Python 3.14, opencv-python 5.1.0, numpy 2.5.5, scipy 1.18.1, pandas 3.1.2, fastapi 0.168.3.
@@ -210,7 +212,7 @@ ascii_fold(text) -> str
     - `lines_px` [[x1, y1, x2, y2]] (orijinal px)
     - `annotated_image` (data URL, JPEG; uzun kenarı en fazla 2000 px)
     - `params` (kullanılan `PipelineParams`)
-    - `debug=true` verilirse `debug_images`: `{gray, background, subtracted, denoised, mask, components_overlay}`, her biri PNG data URL; float görüntüler `debug_to_u8` ile gerilmiş.
+    - `debug=true` verilirse `debug_images`: `{gray, background, subtracted, denoised, mask, components_overlay}`, `mask` PNG, diğerleri JPEG data URL; float görüntüler `debug_to_u8` ile gerilmiş.
   - Hatalar:
     - 415: tür JPEG ya da PNG değil
     - 413: dosya 15 MB'tan büyük
@@ -469,6 +471,9 @@ Henüz `results/*.csv` yok (Faz 4). Faz 2'de nokta kümesi düzeyinde ölçülen
   - `core.catalog.gnomonic_unproject` ve `Constellation.project` eklendi.
   - `MatchParams` sınıfına `r_frac_coarse`, `recenter_top_k`, `recenter_iters` ve `min_side_px` eklendi.
   - `MatchResult` sınıfına `tangent_ra_deg` ve `tangent_dec_deg` eklendi. `transform` artık bu teğet noktasına göredir.
+- 2026-12-22, Faz 6:
+  - `web/` eklendi (`index.html`, `app.js`, `style.css`; çatısız, Türkçe). Sonuç ve Ara adımlar sekmeleri ile `k_mad` kaydırıcısı var.
+  - API, debug görüntülerini artık JPEG olarak döndürüyor; yalnızca `mask` PNG.
 - 2026-12-22, Faz 5: `api/main.py` eklendi; `api` paketi `pyproject` içinde kuruluma dahil edildi.
 - 2026-12-22, Faz 4:
   - `core.pipeline.run` ve `core.render` eklendi (`render_result`, `project_template`, `project_lines`, `ascii_fold`).

@@ -2,7 +2,7 @@
 
 Gece gökyüzü fotoğraflarındaki yıldızları klasik görüntü işleme yöntemleriyle (arka plan çıkarma, gürültü giderme, eşikleme, bağlantılı bileşen analizi) tespit eden ve ölçek/dönmeden bağımsız üçgen tabanlı eşleştirmeyle fotoğrafın hangi takımyıldızına ait olduğunu bulan sistem. Sayısal Görüntü İşleme dersi dönem projesi.
 
-> Proje geliştirme aşamasında. Güncel durum: [docs/HANDOFF.md](docs/HANDOFF.md). Tam spesifikasyon: [docs/IDE_PROMPT.md](docs/IDE_PROMPT.md).
+> Güncel durum ve ölçümler: [docs/HANDOFF.md](docs/HANDOFF.md). Tam spesifikasyon: [docs/IDE_PROMPT.md](docs/IDE_PROMPT.md).
 
 ## Kurulum
 
@@ -14,6 +14,29 @@ source .venv/bin/activate
 pip install -r requirements.txt
 pip install -e .
 ```
+
+## Hızlı başlangıç: demo
+
+```bash
+source .venv/bin/activate
+uvicorn api.main:app            # http://127.0.0.1:8000/
+```
+
+1. Tarayıcıda `http://127.0.0.1:8000/` adresini açın.
+2. Bir gece gökyüzü fotoğrafını (JPEG/PNG, ≤ 15 MB) sürükleyip bırakın. Fotoğrafınız yoksa `data/synthetic/` altındaki sentetik görselleri kullanabilirsiniz (`python scripts/make_synthetic.py` ile üretilir).
+3. **Sonuç** sekmesi şunları gösterir:
+   - Çizgileri çizilmiş fotoğraf; orijinal ile sonuç arasında geçiş yapılabilir.
+   - Takımyıldızının adı ve güven çubuğu.
+   - Puan dökümü ve ilk 3 aday.
+4. **Ara adımlar** sekmesi işlem hattının görüntülerini sırayla gösterir: gri → arka plan → arka plan çıkarılmış → gürültü giderilmiş → eşik maskesi → bağlantılı bileşenler.
+5. **Gelişmiş** panelinde eşik katsayısı `k_mad` değiştirilip aynı fotoğraf yeniden çalıştırılabilir.
+
+API uç noktaları:
+- `POST /api/recognize`
+- `GET /api/constellations`
+- `GET /api/health`
+
+Etkileşimli API belgeleri `http://127.0.0.1:8000/docs` adresindedir.
 
 ## Veri indirme
 

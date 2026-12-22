@@ -62,7 +62,7 @@ Fonksiyonlar (imza değişirse HANDOFF değişiklik günlüğüne yaz):
 | 3 Tespit, `render_star_field`, `make_synthetic.py` | bitti: parlak recall 1.0, konum hatası 0.05 px. Açık: sıcak pikseller (HANDOFF §7) | Faz 3 commit |
 | 4 Pipeline, render, evaluate | bitti: uçtan uca top-1 0.76, boş alanda tanınamadı 0.95 | Faz 4 commit |
 | 5 API | bitti: 7 test, EXIF dahil | Faz 5 commit |
-| 6 Web | açık | |
+| 6 Web | bitti: yerel demo `uvicorn api.main:app` | Faz 6 commit |
 
 Kullanıcının onayladığı spesifikasyon değişiklikleri (IDE_PROMPT §13):
 - **§13.1 Yeniden merkezleme:** katalog yıldızlarına `ra_deg`/`dec_deg`; `gnomonic_unproject`; `r_frac_coarse`, `recenter_top_k`, `recenter_iters`; `MatchResult.tangent_ra_deg/dec_deg`. `render.py` çizgileri teğet noktasına göre yeniden izdüşümle çizmeli (Faz 4).

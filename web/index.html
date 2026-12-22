@@ -1,1 +1,105 @@
-<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>Takımyıldızı Tanıma</title></head><body>yükleniyor</body></html>
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Takımyıldızı Tanıma</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1>Takımyıldızı Tanıma</h1>
+      <p class="sub">Klasik görüntü işleme ile yıldız tespiti ve üçgen tabanlı eşleştirme</p>
+    </div>
+    <span id="health" class="pill">bağlanıyor…</span>
+  </header>
+
+  <main class="layout">
+    <aside class="side">
+      <section class="card">
+        <label id="drop" class="drop" tabindex="0">
+          <input id="file" type="file" accept="image/jpeg,image/png" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 5.5H19l-4.4 3.2 1.7 5.3L12 13.8 7.7 17l1.7-5.3L5 8.5h5.2z"/></svg>
+          <strong>Fotoğrafı buraya sürükleyin</strong>
+          <span>ya da tıklayıp seçin · JPEG / PNG · en fazla 15 MB</span>
+        </label>
+        <p id="filename" class="muted small"></p>
+      </section>
+
+      <section class="card">
+        <details id="advanced">
+          <summary>Gelişmiş</summary>
+          <div class="field">
+            <label for="kmad">Eşik katsayısı <code>k_mad</code>: <output id="kmadOut">4.0</output></label>
+            <input id="kmad" type="range" min="2" max="8" step="0.5" value="4">
+            <p class="muted small">Eşik = medyan + k · 1,4826 · MAD. Küçük değer daha çok (sönük) yıldız ama daha çok gürültü demektir.</p>
+          </div>
+          <label class="check"><input id="debug" type="checkbox" checked> Ara adımları getir</label>
+          <button id="rerun" class="btn" type="button" disabled>Aynı fotoğrafla yeniden çalıştır</button>
+        </details>
+      </section>
+
+      <section class="card">
+        <h2>Katalogdaki takımyıldızları</h2>
+        <ul id="constellations" class="cons"></ul>
+      </section>
+    </aside>
+
+    <section class="content">
+      <nav class="tabs" role="tablist">
+        <button class="tab active" data-tab="result" role="tab">Sonuç</button>
+        <button class="tab" data-tab="steps" role="tab">Ara adımlar</button>
+      </nav>
+
+      <div id="empty" class="placeholder">
+        <p>Bir gece gökyüzü fotoğrafı yükleyin. Sistem yıldızları bulur, hangi takımyıldızına ait olduğunu belirler ve çizgileri fotoğrafın üzerine çizer.</p>
+      </div>
+
+      <div id="loading" class="placeholder hidden">
+        <div class="spinner" aria-hidden="true"></div>
+        <p>Yıldızlar tespit ediliyor ve eşleştiriliyor…</p>
+      </div>
+
+      <div id="error" class="alert hidden" role="alert"></div>
+
+      <div id="panel-result" class="panel hidden">
+        <div class="viewer card">
+          <div class="viewer-bar">
+            <div class="seg" role="group" aria-label="Görüntü">
+              <button id="showResult" class="seg-btn active" type="button">Sonuç</button>
+              <button id="showOriginal" class="seg-btn" type="button">Orijinal</button>
+            </div>
+            <span id="imgInfo" class="muted small"></span>
+          </div>
+          <img id="mainImg" alt="Sonuç görüntüsü">
+        </div>
+
+        <div class="cards">
+          <div id="verdict" class="card verdict"></div>
+          <div class="card">
+            <h2>Puan dökümü</h2>
+            <table id="breakdown" class="breakdown"></table>
+            <p id="scoreLine" class="muted small"></p>
+          </div>
+          <div class="card">
+            <h2>İlk 3 aday</h2>
+            <ol id="candidates" class="candidates"></ol>
+          </div>
+          <div class="card">
+            <h2>Ayrıntılar</h2>
+            <dl id="stats" class="stats"></dl>
+          </div>
+        </div>
+      </div>
+
+      <div id="panel-steps" class="panel hidden">
+        <p class="muted">İşlem hattının her adımı, iç çalışma çözünürlüğünde (uzun kenar en fazla 1600 px).</p>
+        <div id="steps" class="steps"></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

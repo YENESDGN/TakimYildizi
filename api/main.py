@@ -126,7 +126,9 @@ def recognize_image(
         params=params.to_dict(),
     )
     if debug and det.debug:
-        out["debug_images"] = {k: _data_url(debug_to_u8(det.debug[k]), ".png") for k in DEBUG_KEYS}
+        # JPEG keeps noisy intermediate images small; the binary mask stays lossless PNG
+        out["debug_images"] = {k: _data_url(debug_to_u8(det.debug[k]), ".png" if k == "mask" else ".jpg")
+                               for k in DEBUG_KEYS}
     return out
 
 
