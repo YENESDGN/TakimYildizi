@@ -1,0 +1,87 @@
+"""Pipeline, rendering and evaluate.py (docs/IDE_PROMPT.md §4, §5.5, §8; Phase 4)."""
+
+import csv
+import importlib.util
+import json
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+from core.catalog import load_catalog
+from core.config import PipelineParams, RenderParams
+from core.matching import apply_transform
+from core.pipeline import run
+from core.render import ascii_fold, project_lines, project_template, render_result
+from core.synthetic import make_point_set, make_random_point_set, render_star_field
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+@pytest.fixture(scope="module")
+def catalog():
+    return load_catalog()
+
+
+@pytest.fixture(scope="module")
+def orion(catalog):
+    rng = np.random.default_rng(11)
+    stars, truth = make_point_set(catalog["Ori"], rng, noise_px=0.0)
+    img = render_star_field(stars, tuple(truth["image_size"]), rng, hot_pixels=0)
+    return img, truth
+
+
+def test_pipeline_end_to_end(catalog, orion):
+    img, truth = orion
+    det, m = run(img, catalog, PipelineParams(), debug=True)
+    assert m.status == "ok" and m.abbr == "Ori"
+    assert det.debug is not None and {"detection", "pipeline_total"} <= set(m.timing_ms)
+    # projected template lands on the true star positions (original px)
+    pts = project_template(m, catalog)
+    true = {ti: xy for ti, xy in zip(truth["star_template_idx"], truth["true_xy"]) if ti >= 0}
+    err = [np.hypot(*(pts[ti] - np.array(xy))) for ti, xy in true.items()]
+    assert np.median(err) < 1.0
+
+
+def test_render_draws_lines_and_label(catalog, orion):
+    img, _ = orion
+    _, m = run(img, catalog, PipelineParams())
+    out = render_result(img, m, catalog, RenderParams())
+    assert out.shape == img.shape and out.dtype == np.uint8 and not np.array_equal(out, img)
+    lines = project_lines(m, catalog)
+    assert len(lines) == len(catalog["Ori"].lines) and all(len(l) == 4 for l in lines)
+    # a pixel on the first line carries the line colour (BGR)
+    x1, y1, x2, y2 = lines[0]
+    mx, my = int(round((x1 + x2) / 2)), int(round((y1 + y2) / 2))
+    patch = out[my - 1:my + 2, mx - 1:mx + 2].reshape(-1, 3)
+    assert np.any(np.all(np.abs(patch.astype(int) - RenderParams().line_color) < 60, axis=1))
+
+
+def test_render_unknown_leaves_scene_and_labels(catalog):
+    rng = np.random.default_rng(1)
+    stars, t = make_random_point_set(rng)
+    img = render_star_field(stars, tuple(t["image_size"]), rng)
+    _, m = run(img, catalog, PipelineParams())
+    if m.status == "ok":
+        pytest.skip("random field recognised; covered by evaluation statistics")
+    out = render_result(img, m, catalog, RenderParams())
+    assert project_lines(m, catalog) == [] and out.shape == img.shape
+
+
+def test_ascii_fold():
+    assert ascii_fold("Büyükayı Kraliçe Kuğu İkizler Boğa Çoban") == "Buyukayi Kralice Kugu Ikizler Boga Coban"
+
+
+def test_evaluate_script_writes_csv_and_params(tmp_path):
+    spec = importlib.util.spec_from_file_location("evaluate", ROOT / "scripts" / "evaluate.py")
+    ev = importlib.util.module_from_spec(spec); spec.loader.exec_module(ev)
+    syn, out = tmp_path / "syn", tmp_path / "results"
+    assert ev.main(["--set", "synthetic", "--seed", "3", "--n-per-class", "1", "--synthetic-dir", str(syn),
+                    "--out", str(out), "--workers", "1"]) == 0
+    with open(out / "eval_synthetic.csv", encoding="utf-8") as f:
+        rows = list(csv.DictReader(f))
+    assert len(rows) == 10 + 2
+    assert set(ev.COLUMNS) == set(rows[0])
+    meta = json.loads((out / "eval_synthetic_params.json").read_text(encoding="utf-8"))
+    assert meta["seed"] == 3 and "pipeline_params" in meta and "top1" in meta["summary"]
+    assert PipelineParams.from_dict(meta["pipeline_params"]) == PipelineParams()

@@ -1,0 +1,144 @@
+{
+ "set": "synthetic",
+ "created_at": "2026-12-22T12:40:24+00:00",
+ "git_commit": "562fa21",
+ "seed": 0,
+ "n_per_class": 10,
+ "catalog": "data/catalog.json",
+ "pipeline_params": {
+  "detection": {
+   "max_side": 1600,
+   "bg_ksize": 51,
+   "denoise_sigma": 1.0,
+   "threshold_method": "mad",
+   "k_mad": 4.0,
+   "adaptive_block_size": 51,
+   "adaptive_c": -5.0,
+   "min_area": 2,
+   "max_area_frac": 0.002,
+   "max_elongation": 3.0,
+   "saturation_level": 250.0,
+   "top_n": 25
+  },
+  "match": {
+   "enabled_constellations": null,
+   "min_angle_deg": 10.0,
+   "ambiguity_tol": 0.02,
+   "min_side_px": 30.0,
+   "invariant_tol": 0.02,
+   "max_hypotheses": 300,
+   "r_min_px": 3.0,
+   "r_frac": 0.04,
+   "r_frac_coarse": 0.08,
+   "recenter_top_k": 3,
+   "recenter_iters": 2,
+   "score": {
+    "w_inliers": 0.4,
+    "w_residual": 0.5,
+    "w_brightness": 0.1,
+    "w_votes": 0.0,
+    "min_matches_for_corr": 3,
+    "margin_scale": 0.2,
+    "min_inliers": 4,
+    "min_score": 0.77,
+    "n_candidates": 3,
+    "rank_eligible_first": false
+   }
+  },
+  "render": {
+   "line_color": [
+    255,
+    200,
+    80
+   ],
+   "line_thickness": 2,
+   "ring_color": [
+    80,
+    220,
+    80
+   ],
+   "ring_radius_px": 12,
+   "ring_thickness": 2,
+   "label_color": [
+    255,
+    255,
+    255
+   ],
+   "label_bg_color": [
+    0,
+    0,
+    0
+   ],
+   "font_scale": 1.0,
+   "font_thickness": 2,
+   "show_star_names": false,
+   "star_name_color": [
+    200,
+    200,
+    200
+   ],
+   "star_name_font_scale": 0.6,
+   "scale_with_image": true
+  }
+ },
+ "summary": {
+  "n_images": 120,
+  "n_positive": 100,
+  "n_empty": 20,
+  "top1": 0.76,
+  "top3": 0.86,
+  "wrong_confident": 2,
+  "per_class_top1": {
+   "Boo": 0.7,
+   "Cas": 0.5,
+   "Cyg": 0.8,
+   "Gem": 0.9,
+   "Leo": 0.8,
+   "Ori": 1.0,
+   "Per": 0.7,
+   "Sco": 1.0,
+   "Tau": 0.7,
+   "UMa": 0.5
+  },
+  "empty_unknown_rate": 0.95,
+  "empty_false_positives": {
+   "Cas": 1
+  },
+  "mean_runtime_ms": 636.1373323583393,
+  "mean_det_recall_bright": 0.9926948051948052,
+  "mean_det_pos_err_px": 0.06629892928913243,
+  "mean_det_precision": 0.4720000000000001
+ },
+ "generation_params": {
+  "n_per_class": 10,
+  "n_empty": 20,
+  "seed": 0,
+  "out": "/home/ydogan/Masaüstü/TakimYildizi/data/synthetic",
+  "catalog": "/home/ydogan/Masaüstü/TakimYildizi/data/catalog.json",
+  "image_size": [
+   1600,
+   1067
+  ],
+  "drop_frac": 0.2,
+  "extra_frac": 0.3,
+  "drop_mode": "random",
+  "psf_sigma": [
+   1.0,
+   2.0
+  ],
+  "bg_level": [
+   15.0,
+   45.0
+  ],
+  "bg_gradient": [
+   0.0,
+   40.0
+  ],
+  "noise_sigma": [
+   2.0,
+   5.0
+  ],
+  "hot_pixels": 30,
+  "trail_prob": 0.2
+ }
+}

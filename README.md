@@ -33,6 +33,14 @@ python scripts/build_catalog.py --mag-limit 4.5  # eşleştirmede daha sönük y
 
 `data/catalog.json` git'e eklidir; ham veri değişmedikçe yeniden üretmek gerekmez.
 
+## Sentetik veri ve değerlendirme
+
+```bash
+python scripts/make_synthetic.py --n-per-class 10 --seed 0        # data/synthetic/
+python scripts/evaluate.py --set synthetic --seed 0                # results/eval_synthetic.csv
+python scripts/evaluate.py --set real                              # data/samples/real/labels.csv
+```
+
 ## Testler
 
 ```bash

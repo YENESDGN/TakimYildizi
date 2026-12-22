@@ -2,7 +2,7 @@
 
 Bu dosya notebook tarafının tek bilgi kaynağıdır. Her faz sonunda güncellenir. Notebook tarafının geri bildirimi: [`notebooks/FINDINGS.md`](../notebooks/FINDINGS.md).
 
-_Son güncelleme: 2026-12-22 (Faz 3)_
+_Son güncelleme: 2026-12-22 (Faz 4)_
 
 ## 1. Durum
 
@@ -12,7 +12,7 @@ _Son güncelleme: 2026-12-22 (Faz 3)_
 | 1 | Katalog (`build_catalog.py`, `catalog.py`, `config.py`, `models.py`) | **bitti** | 2026-12-21 |
 | 2 | Üçgen eşleştirme, puanlama, `make_point_set` (+ §13 yeniden merkezleme, `min_side_px`) | **bitti**: FINDINGS varyant A (§13.6) ile top-1 0.945 (hedef ≥ 0.90), boş alanda "tanınamadı" 0.970 | 2026-12-22 |
 | 3 | Yıldız tespiti, `render_star_field`, `make_synthetic.py` | **bitti**: parlak yıldız (m ≤ 3) recall 1.000, konum hatası 0.046 px | 2026-12-22 |
-| 4 | Pipeline, çizim, `evaluate.py` | açık | |
+| 4 | Pipeline, çizim, `evaluate.py` | **bitti**: `results/eval_synthetic.csv` üretildi; uçtan uca top-1 0.76 (sıcak pikseller, bkz. §7) | 2026-12-22 |
 | 5 | API | açık | |
 | 6 | Web arayüzü | açık | |
 
@@ -170,9 +170,27 @@ python scripts/make_synthetic.py --n-per-class 10 --seed 0 [--n-empty 20] [--dro
 - Her görüntünün RNG'si `SeedSequence(seed).spawn` ile ayrılır, böylece set yeniden üretilebilir.
 - Nokta gürültüsü 0 tutulur; konum hatasını tespit adımının kendisi üretir.
 
-### Henüz yok
+### `core.pipeline`
 
-`core.pipeline.run`, `core.render.render_result`. Hedef imzalar için [IDE_PROMPT.md §4](IDE_PROMPT.md).
+```python
+run(image_bgr, catalog, params: PipelineParams, debug: bool = False) -> (DetectionResult, MatchResult)
+```
+- `recognize(..., image_size=(w, h), scale=det.scale)` çağırır (§13.3).
+- `MatchResult.timing_ms` alanına `detection` ve `pipeline_total` eklenir.
+
+### `core.render`
+
+```python
+render_result(image_bgr, match, catalog, params: RenderParams) -> np.ndarray   # kopya, BGR u8
+project_template(match, catalog) -> (N, 2) | None   # şablonun tüm yıldızları, görüntü px
+project_lines(match, catalog) -> [[x1, y1, x2, y2], ...]   # API'deki lines_px
+ascii_fold(text) -> str
+```
+- Şablon, `(tangent_ra_deg, tangent_dec_deg)` noktasına göre yeniden izdüşürülür ve `transform` ile görüntüye taşınır (§13.1). Bu işleme sönük uç noktalar da dahildir.
+- Eşleşen yıldızlara halka çizilir; halka, eşleşen şablon yıldızının yansıtıldığı konuma konur.
+- Köşeye ad ve güven yüzdesi yazılır.
+- **OpenCV yazı tipleri yalnızca ASCII destekler.** Bu yüzden görüntüdeki etiket ASCII'ye katlanır ("Avci %51"); Türkçe ad web arayüzünde HTML olarak gösterilir.
+- Sonuç "unknown" ise görüntüye yalnızca "Taninamadi" etiketi yazılır. Hedef imzalar için [IDE_PROMPT.md §4](IDE_PROMPT.md).
 
 ## 4. Parametreler (`core/config.py`)
 
@@ -286,11 +304,44 @@ Bütün HIP numaraları HYG'de bulundu; eksik yıldız yok. m ≤ 4 sayıları F
 
 Şablon: `filename,true_abbr,source,notes`. Takımyıldızı içermeyen görsel için `true_abbr=none`.
 
-### `results/*.csv`
+### `results/eval_<set>.csv` + `results/eval_<set>_params.json` (`scripts/evaluate.py`)
 
-Henüz yok (Faz 4).
+```bash
+python scripts/evaluate.py --set synthetic|real|all --seed 0 [--n-per-class 10] [--params p.json] [--out results/] [--workers 8]
+```
+- `--set synthetic`: `data/synthetic/` kullanılır. Set yoksa ya da `seed` / `n_per_class` farklıysa `make_synthetic` ile yeniden üretilir.
+- `--set real`: `data/samples/real/labels.csv` okunur; görsel yoksa atlanır.
+- `--params`: `PipelineParams` JSON'u. Kısmi dict olabilir; notebook taramaları bu yolla yapılabilir.
+
+CSV'de her görüntü bir satırdır. Sütunlar:
+- **Sonuç:** `image, set, true_abbr, pred_abbr ("none" = tanınamadı), status, correct, in_top3, confidence, score, weighted_inliers, residual, brightness_corr, votes, n_detected, n_inliers, runtime_ms, candidates ("Ori:0.912;Tau:0.53;...")`
+- **Üretim parametreleri (yalnız sentetik):** `rotation, scale, offset_deg, noise_px, drop_frac, extra_frac, drop_mode, psf_sigma, noise_sigma, hot_pixels, trails`
+- **Tespit kalitesi (sentetik truth'a göre, 3 px eşleşme):**
+  - `det_precision`: tespitlerden gerçek bir kaynağa denk gelenlerin oranı
+  - `det_recall`: tüm kaynaklar (yıldızlar ve sahte noktalar)
+  - `det_recall_bright`: m ≤ 3 olan kaynaklar
+  - `det_pos_err_px`
+- Boş alan görüntülerinde `correct` değeri, sonuç "tanınamadı" ise True olur.
+
+`_params.json` içeriği: `set`, `created_at`, `git_commit`, `seed`, `n_per_class`, `catalog`, `pipeline_params` (tam dict), `summary` ve sentetik set için `generation_params`.
 
 ## 6. Son değerlendirme özeti
+
+### Uçtan uca sentetik değerlendirme (Faz 4): `results/eval_synthetic.csv`
+
+Koşullar: seed 0; sınıf başına 10 ve 20 boş alan (120 görüntü). Varsayılan `make_synthetic` ayarları: %20 eksik, %30 sahte, 30 sıcak piksel, %20 olasılıkla uçak izi.
+
+| Ölçüm | Değer |
+|---|---|
+| Top-1 (100 takımyıldızı görüntüsü) | **0.760** |
+| Top-3 | 0.860 |
+| Emin ama yanlış sonuç | 2 / 100 |
+| Sınıf başına | Ori 1.00, Sco 1.00, Gem 0.90, Cyg 0.80, Leo 0.80, Boo 0.70, Per 0.70, Tau 0.70, Cas 0.50, UMa 0.50 |
+| Boş alanda "tanınamadı" | 0.950 (1 yanlış pozitif: Cas) |
+| Tespit: parlak recall / konum hatası / precision | 0.993 / 0.066 px / **0.472** |
+| Ortalama süre | ~640 ms / görüntü (8 işçi paralel çalışırken; tek görüntü ~260 ms) |
+
+Nokta kümesi düzeyindeki 0.945'e göre düşüş tespitten geliyor: precision 0.47, yani tespitlerin yaklaşık yarısı sahte. Kaynak sıcak pikseller (§7).
 
 ### Güncel: varsayılanlar §13.6 (FINDINGS varyant A), 2026-12-22
 
@@ -389,6 +440,10 @@ Henüz `results/*.csv` yok (Faz 4). Faz 2'de nokta kümesi düzeyinde ölçülen
   - `core.catalog.gnomonic_unproject` ve `Constellation.project` eklendi.
   - `MatchParams` sınıfına `r_frac_coarse`, `recenter_top_k`, `recenter_iters` ve `min_side_px` eklendi.
   - `MatchResult` sınıfına `tangent_ra_deg` ve `tangent_dec_deg` eklendi. `transform` artık bu teğet noktasına göredir.
+- 2026-12-22, Faz 4:
+  - `core.pipeline.run` ve `core.render` eklendi (`render_result`, `project_template`, `project_lines`, `ascii_fold`).
+  - `scripts/evaluate.py` eklendi.
+  - `results/eval_<set>.csv` ve `results/eval_<set>_params.json` şeması tanımlandı.
 - 2026-12-22, Faz 3:
   - `core.detection` eklendi.
   - `core.synthetic.render_star_field` eklendi.
