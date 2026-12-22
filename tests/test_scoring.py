@@ -21,11 +21,12 @@ def test_score_formula():
     s, b = score_candidate(mags, matched, residuals_px=np.array([1.0, 2.0, 3.0]), radius_px=10.0,
                            matched_flux=np.array([100.0, 40.0, 16.0]), votes=5, max_votes=10, params=p)
     w = 10 ** (-0.4 * mags)
-    assert b["weighted_inliers"] == pytest.approx(w[:3].sum() / w.sum())
+    assert b["weighted_inliers"] == pytest.approx(3 / 4)          # n / M (§13.6)
+    assert b["brightness_weighted_inliers"] == pytest.approx(w[:3].sum() / w.sum())
     assert b["residual"] == pytest.approx(1 - 2.0 / 10.0)
     assert b["brightness_corr"] == pytest.approx(1.0)
     assert b["votes"] == pytest.approx(0.5)
-    expected = 0.4 * b["weighted_inliers"] + 0.2 * 0.8 + 0.2 * 1.0 + 0.2 * 0.5
+    expected = p.w_inliers * 0.75 + p.w_residual * 0.8 + p.w_brightness * 1.0 + p.w_votes * 0.5
     assert s == pytest.approx(expected)
 
 
@@ -42,4 +43,5 @@ def test_confidence_and_unknown():
     assert confidence(0.8, 0.5, p) == pytest.approx(0.8)           # margin >= m
     assert confidence(0.8, 0.7, p) == pytest.approx(0.8 * 0.5)     # margin 0.1 / 0.2
     assert confidence(0.8, None, p) == pytest.approx(0.8)
-    assert is_unknown(3, 0.9, p) and is_unknown(10, 0.4, p) and not is_unknown(4, 0.5, p)
+    ms, mi = p.min_score, p.min_inliers
+    assert is_unknown(mi - 1, 0.99, p) and is_unknown(10, ms - 0.01, p) and not is_unknown(mi, ms, p)

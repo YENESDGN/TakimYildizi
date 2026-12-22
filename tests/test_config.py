@@ -56,9 +56,9 @@ def test_spec_defaults():
     assert (d.min_area, d.max_area_frac, d.max_elongation, d.saturation_level) == (2, 0.002, 3.0, 250.0)
     assert (m.invariant_tol, m.min_angle_deg, m.ambiguity_tol, m.max_hypotheses) == (0.02, 10.0, 0.02, 300)
     assert (m.r_min_px, m.r_frac) == (3.0, 0.04)
-    assert (m.r_frac_coarse, m.recenter_top_k, m.recenter_iters, m.min_side_px) == (0.15, 3, 2, 30.0)  # §13
-    assert (s.w_inliers, s.w_residual, s.w_brightness, s.w_votes) == (0.4, 0.2, 0.2, 0.2)
-    assert (s.margin_scale, s.min_inliers, s.min_score) == (0.2, 4, 0.5)
+    assert (m.r_frac_coarse, m.recenter_top_k, m.recenter_iters, m.min_side_px) == (0.08, 3, 2, 30.0)  # §13
+    assert (s.w_inliers, s.w_residual, s.w_brightness, s.w_votes) == (0.4, 0.5, 0.1, 0.0)  # §13.6
+    assert (s.margin_scale, s.min_inliers, s.min_score) == (0.2, 4, 0.77)
     assert CatalogParams().match_mag_limit == 4.0
 
 

@@ -2,7 +2,7 @@
 
 Bu dosya notebook tarafının tek bilgi kaynağıdır. Her faz sonunda güncellenir. Notebook tarafının geri bildirimi: [`notebooks/FINDINGS.md`](../notebooks/FINDINGS.md).
 
-_Son güncelleme: 2026-12-21 (Faz 2)_
+_Son güncelleme: 2026-12-22 (Faz 2 düzeltmesi: puan formülü A)_
 
 ## 1. Durum
 
@@ -10,7 +10,7 @@ _Son güncelleme: 2026-12-21 (Faz 2)_
 |---|---|---|---|
 | 0 | Repo iskeleti, `download_data.py` | **bitti** | 2026-12-21 |
 | 1 | Katalog (`build_catalog.py`, `catalog.py`, `config.py`, `models.py`) | **bitti** | 2026-12-21 |
-| 2 | Üçgen eşleştirme, puanlama, `make_point_set` (+ §13 yeniden merkezleme, `min_side_px`) | **kısmen**: testler çalışıyor ve doğruluk raporlandı; top-1 hedefi (≥ %90) tutmadı, ölçülen %81 (bkz. §6, §7) | 2026-12-21 |
+| 2 | Üçgen eşleştirme, puanlama, `make_point_set` (+ §13 yeniden merkezleme, `min_side_px`) | **bitti**: FINDINGS varyant A (§13.6) ile top-1 0.945 (hedef ≥ 0.90), boş alanda "tanınamadı" 0.970 | 2026-12-22 |
 | 3 | Yıldız tespiti, `render_star_field`, `make_synthetic.py` | açık | |
 | 4 | Pipeline, çizim, `evaluate.py` | açık | |
 | 5 | API | açık | |
@@ -169,7 +169,7 @@ Bütün parametre sınıfları `frozen` dataclass:
 | `max_hypotheses` | 300 | Takımyıldızı başına tutulan hipotez sayısı | 50–1000 |
 | `r_min_px` | 3.0 | En küçük eşleşme yarıçapı (px) | 2–6 |
 | `r_frac` | 0.04 | Son eşleşme yarıçapı / yansıtılmış şablon çapı | 0.02–0.08 |
-| `r_frac_coarse` | 0.15 | Ön doğrulama yarıçapı oranı (§13.1) | 0.08–0.25 |
+| `r_frac_coarse` | **0.08** | Ön doğrulama yarıçapı oranı (§13.1). 0.15'ten düşürüldü; yoğun alanlarda tesadüfi yıldızları ödüllendiriyordu (§13.6). | 0.05–0.15 |
 | `recenter_top_k` | 3 | Yeniden merkezlenecek hipotez sayısı (§13.1) | 1–5 |
 | `recenter_iters` | 2 | Yeniden merkezleme adım sayısı. 0 verilirse kapalıdır. (§13.1) | 0–3 |
 | `score` | `ScoreParams()` | Puanlama | aşağıda |
@@ -177,14 +177,14 @@ Bütün parametre sınıfları `frozen` dataclass:
 ### `ScoreParams`
 | Alan | Varsayılan | Anlam | Önerilen tarama |
 |---|---|---|---|
-| `w_inliers` | 0.4 | w1: parlaklık ağırlıklı eşleşme oranı | 0–1 (toplam 1) |
-| `w_residual` | 0.2 | w2: 1 − ortalama artık / r | 0–1 |
-| `w_brightness` | 0.2 | w3: max(0, Spearman ρ) | 0–1 |
-| `w_votes` | 0.2 | w4: normalize üçgen oyu | 0–1 |
+| `w_inliers` | 0.4 | w1: eşleşme oranı n/M (§13.6) | 0–1 (toplam 1) |
+| `w_residual` | **0.5** | w2: 1 − ortalama artık / r | 0–1 |
+| `w_brightness` | **0.1** | w3: max(0, Spearman ρ) | 0–1 |
+| `w_votes` | **0.0** | w4: normalize üçgen oyu (büyük şablonları kayırdığı için kapalı) | 0–0.2 |
 | `min_matches_for_corr` | 3 | Eşleşme sayısı bunun altındaysa ρ = 0 alınır | 3–5 |
 | `margin_scale` | 0.2 | Güven formülündeki m | 0.1–0.4 |
 | `min_inliers` | 4 | Altındaysa sonuç "tanınamadı" | 3–6 |
-| `min_score` | 0.5 | S1 bunun altındaysa sonuç "tanınamadı" | 0.3–0.7 |
+| `min_score` | **0.77** | S1 bunun altındaysa sonuç "tanınamadı" | 0.65–0.85 |
 | `n_candidates` | 3 | Raporlanan aday sayısı | — |
 | `rank_eligible_first` | False | **Spesifikasyonda yok, tarama için eklendi.** True verilirse `n_inliers ≥ min_inliers` olan adaylar S'den önce sıralanır. False, §5.4'ün harfiyen uygulanmasıdır. Etkisi için bkz. §7. | True / False |
 
@@ -246,6 +246,24 @@ Henüz yok (Faz 4).
 
 ## 6. Son değerlendirme özeti
 
+### Güncel: varsayılanlar §13.6 (FINDINGS varyant A), 2026-12-22
+
+Kaynak `tests/test_matching.py` (`pytest -s`). Koşullar: seed 0; rastgele dönme, ölçek ve konum (fiziksel model); %20 eksik, %30 sahte, 0.5 px gürültü.
+
+| Ölçüm | Değer | Hedef |
+|---|---|---|
+| Top-1 (10 takımyıldızı × 20) | **0.945** | ≥ 0.90 ✔ |
+| Top-3 (adaylar arasında) | 0.970 | — |
+| Sınıf başına top-1 | Ori, Sco, Gem, Tau, Per, Boo 1.00; Cas 0.95; Cyg, Leo 0.85; UMa 0.80 | — |
+| İdeal koşulda top-1 | 1.000 | — |
+| Boş alanda "tanınamadı" (100 deneme) | **0.970** | "çoğunlukla" ✔ |
+| Doğru takımyıldızında doğru eşleşen / gerçek yıldız | 0.960 | — |
+| 25° eksen kaymasında artık hata: yeniden merkezleme yok → 2 adım | 4.09 px → 0.09 px | — |
+
+Notebook tarafının bağımsız test seti (seed 20): top-1 0.932, boş alanda "tanınamadı" 0.953 (FINDINGS).
+
+### Önceki: spesifikasyon varsayılanları (2026-12-21)
+
 Henüz `results/*.csv` yok (Faz 4). Faz 2'de nokta kümesi düzeyinde ölçülen değerler aşağıda. Kaynak `tests/test_matching.py`, `pytest -s` ile çıktısı görülür. Koşullar: seed 0, varsayılan parametreler, rastgele dönme/ölçek/konum (fiziksel model), %20 eksik, %30 sahte, 0.5 px gürültü.
 
 | Ölçüm | Değer | Hedef |
@@ -277,7 +295,8 @@ Henüz `results/*.csv` yok (Faz 4). Faz 2'de nokta kümesi düzeyinde ölçülen
 ## 7. Bilinen sorunlar ve açık sorular
 
 - **Kraliçe (Cas) yalnızca 5 yıldızdan oluşuyor.** `min_inliers = 4` ile yanlış pozitife en yatkın şablon (FINDINGS). Faz 2'den sonra boş alan testinde ayrıca ölçülmeli.
-- **[Öncelikli] Puan formülü gerçek eşleşmeyi rastlantısal eşleşmeden yeterince ayıramıyor (top-1 %81).**
+- **[Çözüldü 2026-12-22 — §13.6]** Aşağıdaki puanlama sorunu FINDINGS varyant A ile giderildi. Kalan bedel: Büyükayı 0.80 (hataları "tanınamadı" türünde). Boş alan yanlış pozitiflerinin tamamı Kraliçe'den geliyor; `drop_mode="faintest"` (§13.7) ile yeniden ölçülecek.
+- **[Tarihçe] Puan formülü gerçek eşleşmeyi rastlantısal eşleşmeden yeterince ayıramıyordu (top-1 %81).**
   - Eşleştirici doğru yıldızları buluyor: ideal koşulda %100, doğru eşleşme oranı %94. Hata puanlamada.
   - **Neden:** Yanlış bir hipotez kendi 3 köşesine tam oturur. 3 köşe ve tesadüfen yakalanan 1–2 yıldızla şu değerler çıkar: residual ≈ 1, ρ ≈ 1 (3–4 noktada sıra korelasyonu kolayca 1 olur), weighted_inliers yüksek (yakalanan yıldızlar parlaksa). Sonuç S ≈ 0.6–0.7 olur; doğru takımyıldızının S değeri de aynı aralıkta.
   - Ortalama bileşenler:
@@ -310,6 +329,9 @@ Henüz `results/*.csv` yok (Faz 4). Faz 2'de nokta kümesi düzeyinde ölçülen
   - `core.catalog.gnomonic_unproject` ve `Constellation.project` eklendi.
   - `MatchParams` sınıfına `r_frac_coarse`, `recenter_top_k`, `recenter_iters` ve `min_side_px` eklendi.
   - `MatchResult` sınıfına `tangent_ra_deg` ve `tangent_dec_deg` eklendi. `transform` artık bu teğet noktasına göredir.
+- 2026-12-22, Faz 2 düzeltmesi (**kullanıcı onaylı, IDE_PROMPT §13.6**):
+  - Puanın 1. terimi n/M oldu. `breakdown["weighted_inliers"]` artık n/M değerini taşıyor; parlaklık ağırlıklı eski değer `breakdown["brightness_weighted_inliers"]` anahtarında.
+  - Yeni varsayılanlar: ağırlıklar 0.4/0.5/0.1/0.0, `min_score` 0.77, `r_frac_coarse` 0.08.
 - 2026-12-21, Faz 2:
   - **`recognize` imzası genişletildi** (kullanıcı onaylı; mevcut çağrıları bozmaz): yalnızca anahtar kelimeyle verilen `image_size=None` ve `scale=1.0` argümanları eklendi.
   - **`make_point_set` fiziksel kamera modeline geçti** (kullanıcı onaylı). Yalnızca anahtar kelimeyle verilen yeni argümanlar: `offset_deg`, `scale_frac_range`, `margin_px`, `extra_mag_range`, `flux_zero_point`, `flux_noise`, `psf_sigma`, `saturation_level`.

@@ -58,7 +58,7 @@ Fonksiyonlar (imza değişirse HANDOFF değişiklik günlüğüne yaz):
 |---|---|---|
 | 0 Repo, `download_data.py` | bitti | `96ec0b2` |
 | 1 Katalog, izdüşüm, config, models | bitti | `4317ef4` |
-| 2 Üçgenler, eşleştirme, puanlama, `make_point_set` | kısmen: top-1 %81, hedef %90 tutmadı | `3309740` |
+| 2 Üçgenler, eşleştirme, puanlama, `make_point_set` | bitti: §13.6 ile top-1 0.945, boş alanda tanınamadı 0.970 | `3309740` + düzeltme |
 | 3 Tespit, `render_star_field`, `make_synthetic.py` | açık | |
 | 4–6 Pipeline/çizim/evaluate, API, web | açık | |
 
@@ -68,6 +68,8 @@ Kullanıcının onayladığı spesifikasyon değişiklikleri (IDE_PROMPT §13):
 - **§13.3 `recognize(..., *, image_size=None, scale=1.0)`:** `pipeline.run` bu ikisini `DetectionResult`'tan geçirmeli (Faz 4).
 - **§13.4 Fiziksel kamera modeli:** `make_point_set` optik eksen = görüntü merkezi varsayımıyla üretir. `render_star_field` (Faz 3) de bununla tutarlı olmalı.
 - **§13.5 `invariant_tol` = 0.02.**
+- **§13.6 Puan formülü A:** 1. terim n/M (anahtar `weighted_inliers` korunur, eski değer `brightness_weighted_inliers`). Ağırlıklar 0.4/0.5/0.1/0.0, `min_score` 0.77, `r_frac_coarse` 0.08.
+- **§13.7 `drop_mode="random"|"faintest"`** sentetik üreteçlerde (Faz 3).
 
 Kendi verdiğim, HANDOFF'a yazılan uygulama kararları:
 - `ScoreParams` ağırlıkları adlandırılmış alanlar: `w_inliers`, `w_residual`, `w_brightness`, `w_votes`. Ek parametreler: `min_matches_for_corr`, `n_candidates`.
@@ -76,8 +78,6 @@ Kendi verdiğim, HANDOFF'a yazılan uygulama kararları:
 - `breakdown` dört terimi ağırlıksız tutar (S = Σ w·terim) ve ham değer anahtarları ekler. "unknown" durumunda `abbr`, `transform`, `tangent_*` alanları `None`, `matches` boş; puan alanları en iyi adayın değerlerini taşır.
 - Katalog üçgenleri `Catalog.cache` içinde parametre anahtarıyla saklanır.
 
-Açık sorun (kullanıcı kararı bekliyor): puan formülü rastlantısal 4–5 inlier'ı gerçek eşleşmeden ayıramıyor. Ayrıntılar:
-- Eşik taramasıyla çözülmüyor.
-- En zayıf sınıflar Boo (Arcturus) ve Cas (5 yıldız); oy terimi UMa'yı kayırıyor.
-- Formül değişikliği kullanıcı onayı gerektirir. Öneriler HANDOFF §7'de.
-- `test_top1_accuracy_point_sets` bilerek kırmızı bırakıldı; gevşetme.
+Puanlama sorunu §13.6 ile kapandı. Kalan bilinen sınırlar:
+- Büyükayı top-1 0.80.
+- Boş alan yanlış pozitiflerinin tamamı Kraliçe'den geliyor.

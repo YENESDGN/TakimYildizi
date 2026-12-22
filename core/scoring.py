@@ -1,10 +1,11 @@
 """Weighted score, confidence and the 'unknown' decision (docs/IDE_PROMPT.md §5.4).
 
-    S = w1 * sum_matched(p_i) / sum_all(p_i)
+    S = w1 * n / M                      (§13.6; spec §5.4 had sum_matched(p_i) / sum_all(p_i))
       + w2 * (1 - mean_residual / r)
       + w3 * max(0, rho)
       + w4 * votes / max_votes
-    p_i = 10 ** (-0.4 * m_i)   (template use_for_matching stars)
+    n, M = matched / use_for_matching template stars; p_i = 10 ** (-0.4 * m_i) is still
+    reported as breakdown["brightness_weighted_inliers"]
     conf = S1 * min(1, (S1 - S2) / margin_scale)
 """
 
@@ -46,8 +47,9 @@ def score_candidate(template_mags: np.ndarray, matched: np.ndarray, residuals_px
     raw values are added under residual_px, rho, votes_raw, radius_px.
     """
     p = brightness_weights(template_mags)
-    wi = float(p[matched].sum() / p.sum()) if p.sum() > 0 else 0.0
+    bwi = float(p[matched].sum() / p.sum()) if p.sum() > 0 else 0.0
     n = int(matched.sum())
+    wi = n / len(matched) if len(matched) else 0.0
     mean_res = float(np.mean(residuals_px)) if n else float("nan")
     res_term = max(0.0, 1.0 - mean_res / radius_px) if n and radius_px > 0 else 0.0
     rho = spearman(matched_flux, -np.asarray(template_mags)[matched]) if n >= params.min_matches_for_corr else 0.0
@@ -62,6 +64,7 @@ def score_candidate(template_mags: np.ndarray, matched: np.ndarray, residuals_px
         "residual_px": mean_res,
         "rho": rho,
         "votes_raw": int(votes),
+        "brightness_weighted_inliers": bwi,
         "radius_px": float(radius_px),
     }
     return float(s), breakdown

@@ -329,3 +329,11 @@ Görüntü üçgenlerinde en kısa kenar, çalışma çözünürlüğünde `min_
 
 ### 13.5 `invariant_tol` varsayılanı (kullanıcı onayı: 2026-12-21)
 0.015 → 0.02 (FINDINGS).
+
+### 13.6 Puan formülü ve varsayılanlar — FINDINGS varyant A (kullanıcı onayı: 2026-12-22)
+- 1. terim: $\sum_{eşleşen} p_i / \sum p_i$ yerine $n/M$ (eşleşen / `use_for_matching` şablon yıldızı). `breakdown["weighted_inliers"]` anahtarı korunur, değeri $n/M$'dir; parlaklık ağırlıklı oran `breakdown["brightness_weighted_inliers"]` olarak raporlanır.
+- Varsayılanlar: `w_inliers, w_residual, w_brightness, w_votes = 0.4, 0.5, 0.1, 0.0`; `min_score = 0.77`; `r_frac_coarse = 0.08`.
+- Oylar hipotez üretiminde sayılmaya devam eder; `w_votes = 0` ile puana girmez.
+
+### 13.7 Sentetik üreteçte `drop_mode` (kullanıcı onayı: 2026-12-22)
+`make_point_set` (ve görüntü üreteci) `drop_mode="random" | "faintest"` anahtar kelime argümanı alır; varsayılan `"random"` (mevcut davranış). `"faintest"` en sönük yıldızlardan başlayarak düşürür.

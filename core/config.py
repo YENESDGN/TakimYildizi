@@ -85,20 +85,20 @@ class ScoreParams(_ParamsMixin):
     """Weighted score, confidence and 'unknown' decision (core/scoring.py, §5.4)."""
 
     w_inliers: float = 0.4
-    """w1: brightness-weighted inlier fraction."""
-    w_residual: float = 0.2
+    """w1: inlier fraction n/M (matched / use_for_matching template stars; §13.6)."""
+    w_residual: float = 0.5
     """w2: 1 - mean residual / r."""
-    w_brightness: float = 0.2
+    w_brightness: float = 0.1
     """w3: max(0, Spearman rho) between image flux and -mag."""
-    w_votes: float = 0.2
-    """w4: normalised triangle votes."""
+    w_votes: float = 0.0
+    """w4: normalised triangle votes (0 per notebooks/FINDINGS.md: votes favour large templates)."""
     min_matches_for_corr: int = 3
     """Spearman rho is taken as 0 with fewer matches than this."""
     margin_scale: float = 0.2
     """m in conf = S1 * min(1, (S1 - S2) / m)."""
     min_inliers: int = 4
     """Below this many inliers the result is 'unknown'."""
-    min_score: float = 0.5
+    min_score: float = 0.77
     """Below this best score the result is 'unknown'."""
     n_candidates: int = 3
     """Number of candidates reported."""
@@ -131,7 +131,7 @@ class MatchParams(_ParamsMixin):
     """Minimum match radius in image px."""
     r_frac: float = 0.04
     """Final match radius as a fraction of the projected template diameter."""
-    r_frac_coarse: float = 0.15
+    r_frac_coarse: float = 0.08
     """Coarse pre-verification radius fraction, before recentering (§13.1)."""
     recenter_top_k: int = 3
     """Hypotheses per constellation that get recentered (§13.1)."""
