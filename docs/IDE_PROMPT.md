@@ -337,3 +337,23 @@ Görüntü üçgenlerinde en kısa kenar, çalışma çözünürlüğünde `min_
 
 ### 13.7 Sentetik üreteçte `drop_mode` (kullanıcı onayı: 2026-12-22)
 `make_point_set` (ve görüntü üreteci) `drop_mode="random" | "faintest"` anahtar kelime argümanı alır; varsayılan `"random"` (mevcut davranış). `"faintest"` en sönük yıldızlardan başlayarak düşürür.
+
+### 13.8 En az 5 eşleşme ve kadir sınırlı eksiltme — FINDINGS karar A (kullanıcı onayı: 2026-12-22)
+- `ScoreParams.min_inliers`: 4 → 5.
+- `make_point_set`: `drop_mode="maglimit"` ve `mag_limit_range=(3.5, 4.5)`. Her çağrıda bir sınır kadir $L$ çekilir, $m > L$ olan şablon yıldızları düşer, `drop_frac` yok sayılır; `truth["mag_limit"]` $L$ değerini taşır. Fonksiyonun varsayılanı `"random"` kalır.
+- `make_synthetic.py` ve `evaluate.py`: `--drop-mode` varsayılanı `maglimit`. `evaluate.py`, hazır seti yalnızca aynı senaryoyla üretilmişse yeniden kullanır.
+
+### 13.9 Tespitte iki ek adım (kullanıcı onayı: 2026-12-23)
+- **Sıcak piksel ayıklama:** `hot_pixel_median_ksize = 3`. Gri görüntüye, küçültmeden **önce**, orijinal çözünürlükte median filtre; 0 = kapalı.
+- **Gürültü alt sınırı:** `min_noise_sigma = 0.3` gri seviye. MAD eşiği $\text{med} + k\cdot\max(1{,}4826\cdot\text{MAD},\ \sigma_{min})$ olur. 0,3, 8 bitlik yuvarlama hatasının standart sapmasıdır ($1/\sqrt{12}\approx 0{,}29$).
+- İkisi birlikte kullanılmalı: median tek başına gürültüyü sıfıra yaklaştırıp eşiği çökertiyor.
+
+### 13.10 Varsayılanlar (kullanıcı onayı: 2026-12-23)
+`top_n` 25 → 40, `recenter_top_k` 3 → 20, `k_mad` 4 → 5.
+
+### 13.11 Aday sıralaması, küçük şablon eşiği ve güven farkı (2026-12-23; "projeyi bitir" yetkisiyle notebook tarafı uyguladı)
+Gerçek fotoğraflarda bulundu. Kraliçe'nin 5 yıldızlı şablonu, 3–4 yıldızla $S = 0{,}89$'a kadar çıkabiliyor. Böyle bir aday kabul edilemez, ama §5.4'ün harfiyen uygulanmasında birinci sırada kaldığı için doğru takımyıldızını engelliyor (Akrep: "tanınamadı") ya da güveni düşürüyordu.
+- **Sıralama** (`rank_eligible_first = True`): önce kabul koşullarını sağlayanlar, sonra en az `min_inliers` eşleşmesi olanlar, sonra $S$.
+- **Küçük şablon eşiği:** en fazla `small_template = 5` yıldızlı şablonlarda `min_score` yerine `min_score_small = 0.88`. Yalnızca Kraliçe'yi etkiler. Beş yıldız eşleşince 1. terim zaten tam puan olduğundan rastlantılar 0,876'ya kadar çıkıyor; gerçek eşleşmelerin medyanı 0,985.
+- **Güven:** $S_2$, `min_inliers` koşulunu sağlayan rakiplerin en iyisidir ve her rakip kendi eşiğine göre ölçülür: $S_2 = \max_j (S_j - \tau_j + \tau_1)$, $\tau$: o şablonun eşiği.
+- `MatchResult.candidates` girdilerine `n_inliers` ve `min_score` eklendi. `rank_eligible_first = False` eski davranışı verir.

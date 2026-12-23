@@ -19,7 +19,7 @@ Kara kutu değil: her kararın gerekçesi (puan terimleri, eşik, aday puanları
 
 ## Operating Context
 - Yerel demo: `uvicorn api.main:app`; FastAPI `web/` klasörünü statik sunar.
-- Örnek görüntüler: `data/synthetic/*.png` (sentetik), `data/samples/real/` (gerçek fotoğraflar, şimdilik boş).
+- Örnek görüntüler: `data/samples/real/` (35 gerçek fotoğraf, NOIRLab ve ESO, CC BY 4.0), `data/synthetic/*.png` (sentetik, betikle üretilir).
 
 ## Capabilities and Constraints
 - API: `GET /api/health`, `GET /api/constellations`, `POST /api/recognize` (multipart: `file`, `debug`, `k_mad`). Yanıt alanları `docs/HANDOFF.md`'de.
@@ -30,7 +30,8 @@ Kara kutu değil: her kararın gerekçesi (puan terimleri, eşik, aday puanları
 
 ## Evidence on Hand
 - 120 sentetik test görüntüsü (`data/synthetic/`), değerlendirme sonuçları `results/eval_synthetic.csv`.
-- Gerçek fotoğraf yok; uydurulmamalı.
+- 35 gerçek fotoğraf (`data/samples/real/`, künyeler `labels.csv`), sonuçları `results/eval_real.csv`: portre 10/10, katalog dışı 13/13 "tanınamadı", geniş açı manzara 4/12.
+- Ekibin kendi çektiği telefon fotoğrafı yok; varmış gibi gösterilmemeli.
 
 ## Product Principles
 1. Şeffaflık: her sonuç gerekçesiyle birlikte gösterilir.

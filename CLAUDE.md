@@ -63,6 +63,7 @@ Fonksiyonlar (imza değişirse HANDOFF değişiklik günlüğüne yaz):
 | 4 Pipeline, render, evaluate | bitti: uçtan uca top-1 0.76, boş alanda tanınamadı 0.95 | Faz 4 commit |
 | 5 API | bitti: 7 test, EXIF dahil | Faz 5 commit |
 | 6 Web | bitti: yerel demo `uvicorn api.main:app` | Faz 6 commit |
+| Son düzeltmeler (§13.8–13.11) + 35 gerçek fotoğraf + son değerlendirme | bitti: sentetik top-1 0.93, simüle telefon fotoğrafı 0.93, yanlış tanıma 0; gerçek portre 10/10 | `c7c73e0`, `e3d0f82`, `a0612ce` ve sonrası |
 
 Kullanıcının onayladığı spesifikasyon değişiklikleri (IDE_PROMPT §13):
 - **§13.1 Yeniden merkezleme:** katalog yıldızlarına `ra_deg`/`dec_deg`; `gnomonic_unproject`; `r_frac_coarse`, `recenter_top_k`, `recenter_iters`; `MatchResult.tangent_ra_deg/dec_deg`. `render.py` çizgileri teğet noktasına göre yeniden izdüşümle çizmeli (Faz 4).
@@ -72,14 +73,19 @@ Kullanıcının onayladığı spesifikasyon değişiklikleri (IDE_PROMPT §13):
 - **§13.5 `invariant_tol` = 0.02.**
 - **§13.6 Puan formülü A:** 1. terim n/M (anahtar `weighted_inliers` korunur, eski değer `brightness_weighted_inliers`). Ağırlıklar 0.4/0.5/0.1/0.0, `min_score` 0.77, `r_frac_coarse` 0.08.
 - **§13.7 `drop_mode="random"|"faintest"`** sentetik üreteçlerde (Faz 3).
+- **§13.8 Karar A:** `min_inliers` 5; `drop_mode="maglimit"` (betiklerde varsayılan).
+- **§13.9 Tespit:** küçültmeden önce 3×3 median (`hot_pixel_median_ksize`) ve gürültü alt sınırı (`min_noise_sigma` 0.3). İkisi birlikte kullanılmalı.
+- **§13.10 Varsayılanlar:** `top_n` 40, `recenter_top_k` 20, `k_mad` 5.
+- **§13.11 Sıralama ve güven** (notebook tarafı uyguladı, "projeyi bitir" yetkisiyle): kabul edilebilir adaylar önde; 5 yıldızlı şablonda `min_score_small` 0.88; güven farkı her rakibin kendi eşiğine göre.
 
 Kendi verdiğim, HANDOFF'a yazılan uygulama kararları:
 - `ScoreParams` ağırlıkları adlandırılmış alanlar: `w_inliers`, `w_residual`, `w_brightness`, `w_votes`. Ek parametreler: `min_matches_for_corr`, `n_candidates`.
-- `ScoreParams.rank_eligible_first` (varsayılan **False**, spesifikasyon davranışı): yalnızca tarama için var.
+- `ScoreParams.rank_eligible_first`: varsayılanı artık **True** (§13.11). False, §5.4'ün harfiyen uygulanmasıdır.
 - 3 noktalı hipotezler kapalı form en küçük kareler benzerliğiyle (vektörel) kestirilir; yeniden merkezleme ve son yeniden kestirme `cv2.estimateAffinePartial2D` ile (LMEDS / RANSAC) yapılır.
 - `breakdown` dört terimi ağırlıksız tutar (S = Σ w·terim) ve ham değer anahtarları ekler. "unknown" durumunda `abbr`, `transform`, `tangent_*` alanları `None`, `matches` boş; puan alanları en iyi adayın değerlerini taşır.
 - Katalog üçgenleri `Catalog.cache` içinde parametre anahtarıyla saklanır.
 
-Puanlama sorunu §13.6 ile kapandı. Kalan bilinen sınırlar:
-- Büyükayı top-1 0.80.
-- Boş alan yanlış pozitiflerinin tamamı Kraliçe'den geliyor.
+Kalan bilinen sınırlar (ayrıntı HANDOFF §7):
+- Kendi telefon fotoğrafımızla denenmedi.
+- Çok geniş açılı manzaralarda 4/12; kırpınca iyileşiyor.
+- Büyükayı en zayıf sınıf (sentetik 0.70). Kraliçe'nin beş yıldızının da görünmesi gerekiyor.

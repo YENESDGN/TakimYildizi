@@ -2,7 +2,7 @@
 
 Bu dosya notebook tarafının tek bilgi kaynağıdır. Her faz sonunda güncellenir. Notebook tarafının geri bildirimi: [`notebooks/FINDINGS.md`](../notebooks/FINDINGS.md).
 
-_Son güncelleme: 2026-12-22 (Faz 6, bütün fazlar tamamlandı)_
+_Son güncelleme: 2026-12-23 (proje tamamlandı: §13.8–13.11, gerçek fotoğraflar, son değerlendirme)_
 
 ## 1. Durum
 
@@ -10,16 +10,14 @@ _Son güncelleme: 2026-12-22 (Faz 6, bütün fazlar tamamlandı)_
 |---|---|---|---|
 | 0 | Repo iskeleti, `download_data.py` | **bitti** | 2026-12-21 |
 | 1 | Katalog (`build_catalog.py`, `catalog.py`, `config.py`, `models.py`) | **bitti** | 2026-12-21 |
-| 2 | Üçgen eşleştirme, puanlama, `make_point_set` (+ §13 yeniden merkezleme, `min_side_px`) | **bitti**: FINDINGS varyant A (§13.6) ile top-1 0.945 (hedef ≥ 0.90), boş alanda "tanınamadı" 0.970 | 2026-12-22 |
-| 3 | Yıldız tespiti, `render_star_field`, `make_synthetic.py` | **bitti**: parlak yıldız (m ≤ 3) recall 1.000, konum hatası 0.046 px | 2026-12-22 |
-| 4 | Pipeline, çizim, `evaluate.py` | **bitti**: `results/eval_synthetic.csv` üretildi; uçtan uca top-1 0.76 (sıcak pikseller, bkz. §7) | 2026-12-22 |
+| 2 | Üçgen eşleştirme, puanlama, `make_point_set` (+ §13 yeniden merkezleme, `min_side_px`) | **bitti**: nokta kümesinde top-1 0.985 (hedef ≥ 0.90), boş alanda "tanınamadı" 1.000 | 2026-12-23 |
+| 3 | Yıldız tespiti, `render_star_field`, `make_synthetic.py` | **bitti**: parlak yıldız (m ≤ 3) recall 0.997, precision 0.991, konum hatası 0.07 px | 2026-12-23 |
+| 4 | Pipeline, çizim, `evaluate.py` | **bitti**: uçtan uca top-1 0.93, yanlış tanıma 0/100 | 2026-12-23 |
 | 5 | API | **bitti**: 7 API testi yeşil (EXIF yönelimi dahil) | 2026-12-22 |
-| 6 | Web arayüzü | **bitti**: `uvicorn api.main:app` ile yerel demo; README'de adımlar var | 2026-12-22 |
+| 6 | Web arayüzü | **bitti**: gerçek tarayıcıda masaüstü ve mobil genişlikte denendi | 2026-12-23 |
+| Son | §13.8–13.11, 35 gerçek fotoğraf, `04_degerlendirme.ipynb` | **bitti**: bkz. §6 | 2026-12-23 |
 
-**Notebook tarafı şu an ne yapabilir:**
-- Katalog: `load_catalog()`, izdüşüm fonksiyonları, `Constellation.project` (Faz 1).
-- **Nokta kümesi düzeyinde eşleştirme deneyleri (Faz 2):** `make_point_set` / `make_random_point_set` ile veri üretilir, `recognize(..., image_size=...)` ile tanınır. `MatchParams` / `ScoreParams` taraması, sağlamlık eğrileri, eksen kayması deneyleri ve boş alan yanlış pozitif oranı ölçülebilir. **Öncelik §7'deki puanlama sorunu.**
-- **Tespit deneyleri (Faz 3):** `detect_stars(img, params, debug=True)` ara görüntüleri döndürür. `render_star_field` ve `scripts/make_synthetic.py` ile görüntü seti üretilebilir. `02_tespit_ayari.ipynb` başlayabilir; öncelik §7'deki sıcak piksel sorunu.
+Açık kalan tek iş: kendi telefonumuzla çekilmiş fotoğraflarla deneme (§7).
 
 ## 2. Kurulum ve çalıştırma
 
@@ -84,7 +82,7 @@ recognize(stars: list[Star], catalog: Catalog, params: MatchParams, *,
   4. Takımyıldızı başına en iyi `recenter_top_k` hipotez yeniden merkezlenir; her adımda `cv2.estimateAffinePartial2D` (LMEDS) ile dönüşüm yeniden kestirilir.
   5. Dar yarıçap `r` ile son eşleşme yapılır, tüm eşleşmelerle bir kez `cv2.estimateAffinePartial2D` (RANSAC, eşik = `r`) çalıştırılır, eşleşmeler yeniden sayılır ve puanlanır.
 - Katalog üçgenleri ilk çağrıda hesaplanır. `(enabled_constellations, min_angle_deg, ambiguity_tol)` anahtarıyla `catalog.cache` içinde saklanır.
-- **`status == "unknown"` olduğunda:** `abbr`, `transform`, `tangent_*` alanları `None`, `matches` boş liste olur. `score`, `breakdown`, `n_inliers` ve `confidence` en iyi adayın değerleriyle doldurulur (neden reddedildiğini görmek için). `candidates` her zaman doludur.
+- **`status == "unknown"` olduğunda:** `abbr`, `transform`, `tangent_*` alanları `None`, `matches` boş liste olur. `score`, `breakdown`, `n_inliers` ve `confidence` en iyi adayın değerleriyle doldurulur (neden reddedildiğini görmek için). `candidates` her zaman doludur; girdileri `{abbr, score, n_inliers, min_score}` (`min_score`: o şablona uygulanan eşik, §13.11). Kabul edilebilir adaylar önde olduğu için liste her zaman puana göre sıralı değildir.
 - **`breakdown`:** Dört sözleşme anahtarı (`weighted_inliers`, `residual` = 1 − ē/r, `brightness_corr` = max(0, ρ), `votes` = v̂) formüldeki **ağırlıksız terimlerdir**, yani S = Σ wᵢ·terimᵢ. Ham değerler ek anahtarlarda: `residual_px`, `rho`, `votes_raw`, `radius_px`.
 - Yardımcılar: `image_center`, `apply_transform`, `fit_similarity_lsq`, `fit_similarity_cv`, `greedy_match`, `catalog_index`, `generate_hypotheses`.
 
@@ -102,7 +100,8 @@ vertex_correspondences(tri_a, i, tri_b, j) -> list[(verts_a, verts_b)]
 ```python
 score_candidate(template_mags, matched, residuals_px, radius_px, matched_flux, votes, max_votes, params) -> (S, breakdown)
 confidence(s1, s2, params) -> float
-is_unknown(n_inliers, s1, params) -> bool
+score_threshold(n_template, params) -> float              # §13.11: küçük şablonda min_score_small
+is_unknown(n_inliers, s1, params, n_template=None) -> bool
 spearman(a, b) -> float
 ```
 
@@ -157,12 +156,12 @@ render_star_field(stars, image_size, rng, psf_sigma=(1.0, 2.0), bg_gradient=(0.0
 - Her yıldız, integrali `Star.flux` olan bir Gauss PSF olarak çizilir; koordinat konvansiyonu `make_point_set` ile aynıdır.
 - Skaler değer olduğu gibi kullanılır. `(lo, hi)` verilirse görüntü başına bir kez rastgele seçilir.
 - `saturation=False` verilirse en parlak tepe 250'nin altında kalacak şekilde akılar ölçeklenir.
-- `make_point_set(..., drop_mode="random" | "faintest")` (§13.7). `truth` artık her yıldızın kadirini (`mags`) de içeriyor.
+- `make_point_set(..., drop_mode="random" | "faintest" | "maglimit", mag_limit_range=(3.5, 4.5))` (§13.7, §13.8). `truth` artık her yıldızın kadirini (`mags`) de içeriyor.
 
 ### `scripts/make_synthetic.py`
 
 ```bash
-python scripts/make_synthetic.py --n-per-class 10 --seed 0 [--n-empty 20] [--drop-mode faintest]
+python scripts/make_synthetic.py --n-per-class 10 --seed 0 [--n-empty 20] [--drop-mode maglimit|random|faintest]
     [--image-size 1600 1067] [--drop-frac 0.2] [--extra-frac 0.3] [--psf-sigma 1 2]
     [--bg-level 15 45] [--bg-gradient 0 40] [--noise-sigma 2 5] [--hot-pixels 30] [--trail-prob 0.2]
 ```
@@ -235,23 +234,25 @@ Bütün parametre sınıfları `frozen` dataclass:
 |---|---|---|---|
 | `match_mag_limit` | 4.0 | Eşleştirmede kullanılan en sönük kadir. Daha sönük yıldızlar yalnızca çizimde kullanılır. | 3.5–5.0 (kataloğu yeniden üretmek gerekir) |
 
-### `DetectionParams` (Faz 3'te kullanılacak)
+### `DetectionParams`
 | Alan | Varsayılan | Anlam | Önerilen tarama |
 |---|---|---|---|
+| `hot_pixel_median_ksize` | **3** | Küçültmeden önce, orijinal çözünürlükte median (sıcak pikseller). 0 = kapalı. §13.9 | 0 / 3 |
 | `max_side` | 1600 | Çalışma çözünürlüğünde uzun kenar | 800–2400 |
 | `bg_ksize` | 51 | Arka plan median çekirdeği (tek sayı) | 21–101 |
 | `denoise_sigma` | 1.0 | Gauss sigma (çalışma px) | 0–2 |
 | `threshold_method` | `"mad"` | `"mad"` / `"otsu"` / `"adaptive"` | üçü de |
-| `k_mad` | 4.0 | Eşik: median + k·1.4826·MAD | 3–6 |
+| `k_mad` | **5.0** | Eşik: median + k·max(1.4826·MAD, `min_noise_sigma`). §13.10 | 3–6 |
+| `min_noise_sigma` | **0.3** | Gürültü tahmininin alt sınırı (gri seviye). §13.9 | 0–1 |
 | `adaptive_block_size` | 51 | `adaptive` yöntemi için komşuluk (tek sayı) | 21–101 |
 | `adaptive_c` | -5.0 | `adaptive` yönteminde yerel ortalamadan çıkarılan sabit | -15–0 |
 | `min_area` | 2 | En küçük bileşen alanı (px) | 1–5 |
 | `max_area_frac` | 0.002 | En büyük bileşen alanı / görüntü alanı | 0.0005–0.005 |
 | `max_elongation` | 3.0 | Uzama sınırı (ikinci momentlerden) | 2–5 |
 | `saturation_level` | 250 | Bu tepe değerinde veya üstünde `saturated=True` | 230–255 |
-| `top_n` | 25 | Tutulan en parlak yıldız sayısı | 15–40 |
+| `top_n` | **40** | Tutulan en parlak yıldız sayısı. §13.10 | 25–60 |
 
-### `MatchParams` (Faz 2'de kullanılacak)
+### `MatchParams`
 | Alan | Varsayılan | Anlam | Önerilen tarama |
 |---|---|---|---|
 | `enabled_constellations` | `None` (hepsi) | Etkin kısaltmalar (tuple) | — |
@@ -263,7 +264,7 @@ Bütün parametre sınıfları `frozen` dataclass:
 | `r_min_px` | 3.0 | En küçük eşleşme yarıçapı (px) | 2–6 |
 | `r_frac` | 0.04 | Son eşleşme yarıçapı / yansıtılmış şablon çapı | 0.02–0.08 |
 | `r_frac_coarse` | **0.08** | Ön doğrulama yarıçapı oranı (§13.1). 0.15'ten düşürüldü; yoğun alanlarda tesadüfi yıldızları ödüllendiriyordu (§13.6). | 0.05–0.15 |
-| `recenter_top_k` | 3 | Yeniden merkezlenecek hipotez sayısı (§13.1) | 1–5 |
+| `recenter_top_k` | **20** | Yeniden merkezlenecek hipotez sayısı (§13.1, §13.10) | 3–30 |
 | `recenter_iters` | 2 | Yeniden merkezleme adım sayısı. 0 verilirse kapalıdır. (§13.1) | 0–3 |
 | `score` | `ScoreParams()` | Puanlama | aşağıda |
 
@@ -276,10 +277,12 @@ Bütün parametre sınıfları `frozen` dataclass:
 | `w_votes` | **0.0** | w4: normalize üçgen oyu (büyük şablonları kayırdığı için kapalı) | 0–0.2 |
 | `min_matches_for_corr` | 3 | Eşleşme sayısı bunun altındaysa ρ = 0 alınır | 3–5 |
 | `margin_scale` | 0.2 | Güven formülündeki m | 0.1–0.4 |
-| `min_inliers` | 4 | Altındaysa sonuç "tanınamadı" | 3–6 |
+| `min_inliers` | **5** | Altındaysa sonuç "tanınamadı". §13.8 | 4–6 |
 | `min_score` | **0.77** | S1 bunun altındaysa sonuç "tanınamadı" | 0.65–0.85 |
+| `small_template` | **5** | En fazla bu kadar yıldızlı şablonlar `min_score_small` kullanır (yalnız Kraliçe). 0 = kapalı. §13.11 | 0 / 5 |
+| `min_score_small` | **0.88** | Küçük şablon eşiği. §13.11 | 0.80–0.92 |
 | `n_candidates` | 3 | Raporlanan aday sayısı | — |
-| `rank_eligible_first` | False | **Spesifikasyonda yok, tarama için eklendi.** True verilirse `n_inliers ≥ min_inliers` olan adaylar S'den önce sıralanır. False, §5.4'ün harfiyen uygulanmasıdır. Etkisi için bkz. §7. | True / False |
+| `rank_eligible_first` | **True** | Kabul edilebilir adaylar önde, sonra yeterli eşleşmesi olanlar, sonra S. False, §5.4'ün harfiyen uygulanmasıdır. §13.11 | True / False |
 
 ### `RenderParams` (Faz 4)
 Renkler BGR. Alanlar: `line_color`, `line_thickness`, `ring_color`, `ring_radius_px`, `ring_thickness`, `label_color`, `label_bg_color`, `font_scale`, `font_thickness`, `show_star_names`, `star_name_color`, `star_name_font_scale`, `scale_with_image` (kalınlıklar 1600 px referansına göre ölçeklenir). Tarama gerekmez.
@@ -331,14 +334,21 @@ Bütün HIP numaraları HYG'de bulundu; eksik yıldız yok. m ≤ 4 sayıları F
 
 ### `data/samples/real/labels.csv`
 
-Şablon: `filename,true_abbr,source,notes`. Takımyıldızı içermeyen görsel için `true_abbr=none`.
+Sütunlar: `filename,true_abbr,source,notes`. Takımyıldızı içermeyen görsel için `true_abbr=none`. `source` künye, lisans ve bağlantıyı taşır.
+
+35 fotoğraf (NOIRLab ve ESO, CC BY 4.0; yaklaşık 900 px'e küçültülmüş kopyalar):
+- `portrait_*` (10): katalogdaki takımyıldızlarının portreleri.
+- `none_*` (13): katalogda olmayan takımyıldızları. Üçünde komşu bir katalog takımyıldızının bir bölümü görünüyor (`notes`).
+- `wide_*` (12): çok geniş açılı manzaralar. `true_abbr`, kaynağın açıklamasında adı geçen takımyıldızıdır.
+
+`tests/test_pipeline.py::test_real_photos` bu seti her test koşusunda dener.
 
 ### `results/eval_<set>.csv` + `results/eval_<set>_params.json` (`scripts/evaluate.py`)
 
 ```bash
-python scripts/evaluate.py --set synthetic|real|all --seed 0 [--n-per-class 10] [--params p.json] [--out results/] [--workers 8]
+python scripts/evaluate.py --set synthetic|real|all --seed 0 [--n-per-class 10] [--drop-mode maglimit] [--params p.json] [--out results/] [--workers 8]
 ```
-- `--set synthetic`: `data/synthetic/` kullanılır. Set yoksa ya da `seed` / `n_per_class` farklıysa `make_synthetic` ile yeniden üretilir.
+- `--set synthetic`: `data/synthetic/` kullanılır. Set yoksa ya da `seed` / `n_per_class` / `drop_mode` farklıysa `make_synthetic` ile yeniden üretilir.
 - `--set real`: `data/samples/real/labels.csv` okunur; görsel yoksa atlanır.
 - `--params`: `PipelineParams` JSON'u. Kısmi dict olabilir; notebook taramaları bu yolla yapılabilir.
 
@@ -356,115 +366,51 @@ CSV'de her görüntü bir satırdır. Sütunlar:
 
 ## 6. Son değerlendirme özeti
 
-### Uçtan uca sentetik değerlendirme (Faz 4): `results/eval_synthetic.csv`
+Ayrıntı, grafikler ve hata incelemesi: [`notebooks/04_degerlendirme.ipynb`](../notebooks/04_degerlendirme.ipynb). Tarih: 2026-12-23.
 
-Koşullar: seed 0; sınıf başına 10 ve 20 boş alan (120 görüntü). Varsayılan `make_synthetic` ayarları: %20 eksik, %30 sahte, 30 sıcak piksel, %20 olasılıkla uçak izi.
-
-| Ölçüm | Değer |
+| Sınav | Sonuç |
 |---|---|
-| Top-1 (100 takımyıldızı görüntüsü) | **0.760** |
-| Top-3 | 0.860 |
-| Emin ama yanlış sonuç | 2 / 100 |
-| Sınıf başına | Ori 1.00, Sco 1.00, Gem 0.90, Cyg 0.80, Leo 0.80, Boo 0.70, Per 0.70, Tau 0.70, Cas 0.50, UMa 0.50 |
-| Boş alanda "tanınamadı" | 0.950 (1 yanlış pozitif: Cas) |
-| Tespit: parlak recall / konum hatası / precision | 0.993 / 0.066 px / **0.472** |
-| Ortalama süre | ~640 ms / görüntü (8 işçi paralel çalışırken; tek görüntü ~260 ms) |
+| Sentetik set (`results/eval_synthetic.csv`; seed 0, 10/sınıf + 20 boş, `maglimit`) | top-1 **0.930**, top-3 0.990, yanlış tanıma 0/100, boş alanda "tanınamadı" 1.000 |
+| Sınıf başına | Ori, Leo, Sco, Gem, Boo 1.00; Cas, Cyg, Tau, Per 0.90; UMa 0.70 |
+| Tespit: parlak recall / konum hatası / precision | 0.997 / 0.073 px / 0.991 |
+| Nokta kümesi (`tests/test_matching.py`) | top-1 0.985, ideal koşulda 1.000, boş alanda "tanınamadı" 1.000 |
+| Simüle 12 MP telefon fotoğrafı (240 kare, yeni tohumlar) | doğru **0.929**, yanlış 0; 120 boş karenin tamamı "tanınamadı" |
+| Gerçek fotoğraf, portre (`results/eval_real.csv`) | **10/10** doğru |
+| Gerçek fotoğraf, katalog dışı takımyıldızları | **13/13** "tanınamadı" |
+| Gerçek fotoğraf, çok geniş açı manzara | 4/12 doğru, 8 "tanınamadı", yanlış 0 |
+| Süre | görüntü başına yaklaşık 0,5 s (tespit 0,15 s + eşleştirme 0,35 s) |
 
-Nokta kümesi düzeyindeki 0.945'e göre düşüş tespitten geliyor: precision 0.47, yani tespitlerin yaklaşık yarısı sahte. Kaynak sıcak pikseller (§7).
+**Faz 6 ile adil karşılaştırma** (aynı görüntüler):
 
-### Güncel: varsayılanlar §13.6 (FINDINGS varyant A), 2026-12-22
-
-Kaynak `tests/test_matching.py` (`pytest -s`). Koşullar: seed 0; rastgele dönme, ölçek ve konum (fiziksel model); %20 eksik, %30 sahte, 0.5 px gürültü.
-
-| Ölçüm | Değer | Hedef |
+| Set | Faz 6 ayarları | Son hal |
 |---|---|---|
-| Top-1 (10 takımyıldızı × 20) | **0.945** | ≥ 0.90 ✔ |
-| Top-3 (adaylar arasında) | 0.970 | — |
-| Sınıf başına top-1 | Ori, Sco, Gem, Tau, Per, Boo 1.00; Cas 0.95; Cyg, Leo 0.85; UMa 0.80 | — |
-| İdeal koşulda top-1 | 1.000 | — |
-| Boş alanda "tanınamadı" (100 deneme) | **0.970** | "çoğunlukla" ✔ |
-| Doğru takımyıldızında doğru eşleşen / gerçek yıldız | 0.960 | — |
-| 25° eksen kaymasında artık hata: yeniden merkezleme yok → 2 adım | 4.09 px → 0.09 px | — |
+| Sentetik, `maglimit` (gerçekçi, yeni varsayılan) | 0.87 | **0.93** |
+| Sentetik, `random` (eski senaryo) | 0.76 | **0.84** |
+| Simüle telefon fotoğrafı: doğru / yanlış | 0.625 / 0.029 | **0.929 / 0** |
+| Simüle boş karede "tanınamadı" | 0.892 | **1.000** |
 
-Notebook tarafının bağımsız test seti (seed 20): top-1 0.932, boş alanda "tanınamadı" 0.953 (FINDINGS).
+Faz 4'te raporlanan 0.760 eski senaryonun sayısıdır; 0.93 ile doğrudan karşılaştırılamaz.
 
-### Önceki: spesifikasyon varsayılanları (2026-12-21)
+## 7. Bilinen sınırlar
 
-Henüz `results/*.csv` yok (Faz 4). Faz 2'de nokta kümesi düzeyinde ölçülen değerler aşağıda. Kaynak `tests/test_matching.py`, `pytest -s` ile çıktısı görülür. Koşullar: seed 0, varsayılan parametreler, rastgele dönme/ölçek/konum (fiziksel model), %20 eksik, %30 sahte, 0.5 px gürültü.
-
-| Ölçüm | Değer | Hedef |
-|---|---|---|
-| Top-1 (10 takımyıldızı × 20) | **0.810** | ≥ 0.90 (**tutmadı**) |
-| Top-3 (doğru takımyıldızı adaylar arasında) | 0.915 | — |
-| Sınıf başına top-1 | Ori 1.00, Gem 1.00, Per 0.95, Sco 0.90, Leo 0.85, UMa 0.80, Tau 0.75, Cyg 0.70, Cas 0.60, Boo 0.55 | — |
-| İdeal koşul top-1 (gürültü, eksik ve sahte yok) | 1.000 | — |
-| Boş alanda "tanınamadı" oranı (100 deneme) | 0.590 | "çoğunlukla" (> 0.5) |
-| Doğru takımyıldızında doğru eşleşen / gerçek yıldız | 0.940 | — |
-| 25° eksen kaymasında ortalama artık hata: yeniden merkezleme yok → 2 adım | 5.21 px → **0.10 px** | — |
-| Ortalama süre / tanıma | ~30 ms (p95 ~45 ms) | — |
-
-`min_inliers` / `min_score` / `rank_eligible_first` taraması (10 × 20 deneme ve 200 boş alan, seed 0):
-
-| rank_eligible_first | min_inliers | min_score | top-1 | boş alan "tanınamadı" |
-|---|---|---|---|---|
-| False | 4 | 0.50 | 0.81 | 0.65 |
-| False | 4 | 0.60 | 0.81 | 0.79 |
-| False | 4 | 0.65 | 0.78 | 0.93 |
-| False | 5 | 0.50 | 0.75 | 0.86 |
-| True | 4 | 0.50 | 0.88 | 0.14 |
-| True | 4 | 0.60 | 0.85 | 0.73 |
-| True | 4 | 0.65 | 0.81 | 0.92 |
-| True | 5 | 0.60 | 0.77 | 0.89 |
-
-İki hedefi (top-1 ≥ %90 ve boş alanda çoğunlukla "tanınamadı") birlikte sağlayan bir eşik bulunamadı. Darboğaz eşik değerleri değil, puan formülünün ayırt etme gücü (§7).
-
-## 7. Bilinen sorunlar ve açık sorular
-
-- **Kraliçe (Cas) yalnızca 5 yıldızdan oluşuyor.** `min_inliers = 4` ile yanlış pozitife en yatkın şablon (FINDINGS). Faz 2'den sonra boş alan testinde ayrıca ölçülmeli.
-- **[Çözüldü 2026-12-22 — §13.6]** Aşağıdaki puanlama sorunu FINDINGS varyant A ile giderildi. Kalan bedel: Büyükayı 0.80 (hataları "tanınamadı" türünde). Boş alan yanlış pozitiflerinin tamamı Kraliçe'den geliyor; `drop_mode="faintest"` (§13.7) ile yeniden ölçülecek.
-- **[Tarihçe] Puan formülü gerçek eşleşmeyi rastlantısal eşleşmeden yeterince ayıramıyordu (top-1 %81).**
-  - Eşleştirici doğru yıldızları buluyor: ideal koşulda %100, doğru eşleşme oranı %94. Hata puanlamada.
-  - **Neden:** Yanlış bir hipotez kendi 3 köşesine tam oturur. 3 köşe ve tesadüfen yakalanan 1–2 yıldızla şu değerler çıkar: residual ≈ 1, ρ ≈ 1 (3–4 noktada sıra korelasyonu kolayca 1 olur), weighted_inliers yüksek (yakalanan yıldızlar parlaksa). Sonuç S ≈ 0.6–0.7 olur; doğru takımyıldızının S değeri de aynı aralıkta.
-  - Ortalama bileşenler:
-
-    | | weighted_inliers | residual | brightness_corr | n_inliers |
-    |---|---|---|---|---|
-    | Doğru takımyıldızı | 0.79 | 0.96 | 0.83 | 7.9 |
-    | En iyi yanlış aday | 0.52 | 0.70 | 0.58 | 4.3 |
-    | Boş alanda en iyi aday | 0.54 | 0.70 | 0.59 | 4.5 |
-
-    **En ayırt edici özellik inlier sayısı, ama formülde doğrudan yer almıyor.**
-  - Rastlantı hesabı: 25 rastgele yıldız ve r = 0.04·çap ≈ 20 px ile her şablon yıldızı için tesadüfi eşleşme olasılığı yaklaşık %2. Binlerce hipotez arasında 4–5 inlier'lı rastlantılar sık görülür.
-- **Boo (%55) ve Cas (%60) en zayıf sınıflar.**
-  - Boo'da Arcturus (m = −0.05) toplam parlaklık ağırlığının yaklaşık %70'ini taşıyor. Arcturus'u içeren rastgele bir üçgen weighted_inliers ≈ 0.75 alıyor; bu yüzden Boo başka sınıflarda da en sık yanlış aday.
-  - Cas yalnızca 5 yıldızlı (FINDINGS'teki uyarı doğrulandı).
-- **Oy terimi UMa'yı kayırıyor.** v̂ = oy / en yüksek oy normalizasyonunda, katalog üçgeni çok olan UMa (680 üçgen; Cas'ta 10) rastgele görüntülerde de en çok oyu alıyor. Boş alan yanlış pozitiflerinin en sık sınıfı UMa.
-- **Notebook tarafı için önerilen inceleme** (spesifikasyon değişikliği gerektirebilir, kullanıcı onayı lazım):
-  1. Ağırlık ve eşik taraması (`w_*`, `min_inliers`, `min_score`, `rank_eligible_first`).
-  2. Oyu takımyıldızının katalog üçgeni sayısına göre normalize etmek.
-  3. Hipotezin kendi 3 köşesini dışarıda bırakıp kalan şablon yıldızlarından sayılan "bağımsız doğrulama" terimi.
-  4. Yıldız yoğunluğundan beklenen rastlantısal inlier sayısına göre bir anlamlılık terimi (ör. −log P).
-- **[Faz 3] Sıcak pikseller yanlış yıldız üretiyor.**
-  - Gauss gürültü giderme tek piksellik sıcak pikseli yaklaşık 12 px'e yayıyor, bu yüzden `min_area = 2` onu elemiyor.
-  - `render_star_field(hot_pixels=30)` ile görüntü başına yaklaşık 10 sahte tespit çıkıyor.
-  - Hızlı deneme (40 görüntü): uçtan uca top-1 sıcak pikselli görüntülerde 30/40, sıcak pikselsiz görüntülerde 37/40. Nokta kümesi düzeyinde 0.945.
-  - Spesifikasyonda olmayan bir adım gerektiği için çözüm uygulanmadı. Seçenekler: gürültü gidermeden önce 3×3 median, alanı gürültü giderilmemiş maskeden ölçmek, keskinlik (tepe / akı) filtresi.
-  - **Notebook 02'de ölçülmeli, onay gerekir.**
-- `fastapi.testclient` / Starlette, `httpx` için kullanımdan kaldırma (deprecation) uyarısı veriyor ve `httpx2` öneriyor. Spesifikasyon `httpx` dediği için değiştirilmedi; testler çalışıyor.
-- Eşik yöntemleri: `otsu` sentetik görüntülerde çok az yıldız buluyor (UMa örneğinde 8; `mad` ve `adaptive` 25). Arka planı çıkarılmış görüntünün histogramı tek tepeli olduğu için Otsu'nun bu işe uygun olmaması bekleniyor.
-- `adaptive_block_size` ve `adaptive_c` varsayılanları ayarlanmadı; notebook 02'de taranmalı.
-- **[Faz 3] Sıcak pikseller yanlış yıldız üretiyor.**
-  - Gauss gürültü giderme tek piksellik sıcak pikseli yaklaşık 12 px'e yayıyor, bu yüzden `min_area = 2` onu elemiyor.
-  - `render_star_field(hot_pixels=30)` ile görüntü başına yaklaşık 10 sahte tespit çıkıyor.
-  - Hızlı deneme (40 görüntü): uçtan uca top-1 sıcak pikselli görüntülerde 30/40, sıcak pikselsiz görüntülerde 37/40. Nokta kümesi düzeyinde 0.945.
-  - Spesifikasyonda olmayan bir adım gerektiği için çözüm uygulanmadı. Seçenekler: gürültü gidermeden önce 3×3 median, alanı gürültü giderilmemiş maskeden ölçmek, keskinlik (tepe / akı) filtresi.
-  - **Notebook 02'de ölçülmeli, onay gerekir.**
-- `fastapi.testclient` / Starlette, `httpx` için kullanımdan kaldırma (deprecation) uyarısı veriyor ve `httpx2` öneriyor. Spesifikasyon `httpx` dediği için değiştirilmedi; testler çalışıyor.
-- Eşik yöntemleri: `otsu` sentetik görüntülerde çok az yıldız buluyor (UMa örneğinde 8; `mad` ve `adaptive` 25). Arka planı çıkarılmış görüntünün histogramı tek tepeli olduğu için Otsu'nun bu işe uygun olmaması bekleniyor.
-- `adaptive_block_size` ve `adaptive_c` varsayılanları ayarlanmadı; notebook 02'de taranmalı.
+- **Kendi telefon fotoğrafımızla denenmedi.** Telefon için eldeki en iyi tahmin simülasyon. Gerçek setteki portreler karanlık gökyüzünde uzun pozlamayla çekilmiş profesyonel kareler.
+- **Çok geniş açılı manzaralar zayıf (4/12).** Takımyıldızı karenin küçük bir parçası olunca en parlak 40 nokta bütün gökyüzüne ve yer ışıklarına dağılıyor. Takımyıldızının çevresi kırpılıp büyütülünce tanınamayan 8 karenin 4'ü daha tanındı; arayüz bunu öneriyor.
+- **Az yıldız:** 20'den fazla yıldız bulunan karelerde doğruluk 0,94–0,98; 10 ve altında sistem neredeyse hep "tanınamadı" diyor.
+- **Kraliçe'nin beş yıldızının da görünmesi gerekiyor** (şablonu 5 yıldızlı, `min_inliers` 5). `random` senaryosunda bu yüzden 0 çıkıyor (karar A'nın bilinen bedeli).
+- **Büyükayı** en zayıf sınıf (sentetik 0.70): 17 yıldızlı ve çok geniş olduğundan bir bölümü sık sık kare dışında kalıyor.
+- Boş karelerde yanlış tanıma oranı düşük ama sıfır olduğu söylenemez: son kuralın sınandığı ayrı bir 240'lık sette 3 yanlış çıktı (hepsi Çoban, 6 yıldızla).
+- `otsu` bu işe uygun değil (çıkarılmış görüntünün histogramı tek tepeli); `adaptive` MAD'den iyi sonuç vermedi (notebook 02).
+- `fastapi.testclient` / Starlette, `httpx` için kullanımdan kaldırma uyarısı veriyor ve `httpx2` öneriyor. Spesifikasyon `httpx` dediği için değiştirilmedi; testler çalışıyor.
 
 ## 8. Değişiklik günlüğü
 
+- 2026-12-23, son düzeltmeler (IDE_PROMPT §13.8–13.11; notebook tarafı uyguladı):
+  - `DetectionParams`: yeni `hot_pixel_median_ksize` (3) ve `min_noise_sigma` (0.3); `k_mad` 5, `top_n` 40.
+  - `MatchParams.recenter_top_k` 20. `ScoreParams`: `min_inliers` 5, `rank_eligible_first` True, yeni `small_template` (5) ve `min_score_small` (0.88).
+  - `MatchResult.candidates` girdilerine `n_inliers` ve `min_score` eklendi. `scoring.is_unknown` isteğe bağlı `n_template` alıyor; `scoring.score_threshold` eklendi.
+  - `make_point_set`: `drop_mode="maglimit"`, `mag_limit_range`; `truth["mag_limit"]`. Betiklerde `--drop-mode` varsayılanı `maglimit`.
+  - `data/samples/real/`: 35 lisanslı gerçek fotoğraf ve regresyon testi. `results/` yeniden üretildi.
+  - Web: "tanınamadı" önerisi duruma göre değişiyor, aday tablosunda eşleşen yıldız sayısı ve uygulanan eşik görünüyor, favicon eklendi.
 - 2026-12-21, Faz 0: repo iskeleti oluşturuldu.
 - 2026-12-21, Faz 1, **FINDINGS öneri 1 ve 2 kullanıcı tarafından onaylandı** (IDE_PROMPT §13):
   - `catalog.json` yıldızlarına `ra_deg` ve `dec_deg` alanları eklendi.
