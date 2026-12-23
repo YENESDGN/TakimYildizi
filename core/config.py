@@ -107,12 +107,17 @@ class ScoreParams(_ParamsMixin):
     """Below this many inliers the result is 'unknown' (§13.8)."""
     min_score: float = 0.77
     """Below this best score the result is 'unknown'."""
+    small_template: int = 5
+    """Templates with at most this many match stars use `min_score_small` (only Cassiopeia; §13.11)."""
+    min_score_small: float = 0.88
+    """Stricter `min_score` for small templates: matching all 5 stars already earns the full inlier
+    term, so chance matches score up to 0.876 (true ones: median 0.985; §13.11)."""
     n_candidates: int = 3
     """Number of candidates reported."""
-    rank_eligible_first: bool = False
-    """If True, hypotheses/candidates with n_inliers >= min_inliers rank above those without
-    (then by S). False = rank by S alone (literal §5.4). Not in the spec; exposed for sweeps
-    (see docs/HANDOFF.md §7: raises top-1 but sharply lowers the empty-field 'unknown' rate)."""
+    rank_eligible_first: bool = True
+    """Candidates that would be accepted rank above those that would be 'unknown', then those with
+    min_inliers matches, then by S; the confidence margin ignores rivals below min_inliers (§13.11).
+    False = rank by S alone (literal §5.4): a 3-star fit can then block the right constellation."""
 
 
 @dataclass(frozen=True)

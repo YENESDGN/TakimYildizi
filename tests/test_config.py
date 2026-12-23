@@ -60,6 +60,7 @@ def test_spec_defaults():
     assert (m.r_frac_coarse, m.recenter_top_k, m.recenter_iters, m.min_side_px) == (0.08, 20, 2, 30.0)  # §13
     assert (s.w_inliers, s.w_residual, s.w_brightness, s.w_votes) == (0.4, 0.5, 0.1, 0.0)  # §13.6
     assert (s.margin_scale, s.min_inliers, s.min_score) == (0.2, 5, 0.77)  # §13.8
+    assert (s.rank_eligible_first, s.small_template, s.min_score_small) == (True, 5, 0.88)  # §13.11
     assert CatalogParams().match_mag_limit == 4.0
 
 

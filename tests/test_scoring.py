@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 
 from core.config import ScoreParams
-from core.scoring import confidence, is_unknown, score_candidate, spearman
+from core.scoring import confidence, is_unknown, score_candidate, score_threshold, spearman
 
 
 def test_spearman():
@@ -45,3 +45,11 @@ def test_confidence_and_unknown():
     assert confidence(0.8, None, p) == pytest.approx(0.8)
     ms, mi = p.min_score, p.min_inliers
     assert is_unknown(mi - 1, 0.99, p) and is_unknown(10, ms - 0.01, p) and not is_unknown(mi, ms, p)
+
+
+def test_small_templates_need_a_higher_score():
+    """§13.11: five stars are matched by chance too often for the normal threshold."""
+    p = ScoreParams()
+    assert score_threshold(5, p) == p.min_score_small > score_threshold(6, p) == p.min_score
+    s = (p.min_score + p.min_score_small) / 2
+    assert is_unknown(5, s, p, n_template=5) and not is_unknown(5, s, p, n_template=8)

@@ -11,7 +11,7 @@ import pytest
 
 from core.catalog import load_catalog
 from core.config import MatchParams
-from core.matching import recognize
+from core.matching import _Candidate, _rank_key, _runner_up_score, recognize
 from core.synthetic import make_point_set, make_random_point_set
 
 N_PER_CLASS = 20
@@ -136,3 +136,46 @@ def test_min_side_px_uses_scale(catalog):
 def test_empty_input(catalog):
     r = recognize([], catalog, MatchParams())
     assert r.status == "unknown" and r.abbr is None and r.n_detected == 0
+
+
+def _candidate(k, n, score, n_template):
+    z = np.zeros(n)
+    return _Candidate(k, np.zeros((2, 3)), (0.0, 0.0), z, z, z, 1.0, n_template, score)
+
+
+def test_unacceptable_candidate_does_not_outrank_an_acceptable_one():
+    """§13.11: Cassiopeia matched on 3-4 of its 5 stars reaches S = 0.89 but can never be accepted."""
+    params = MatchParams()
+    right = _candidate(0, 9, 0.784, 12)
+    too_few, small_weak, below = _candidate(1, 4, 0.869, 5), _candidate(2, 5, 0.818, 5), _candidate(3, 6, 0.74, 8)
+    order = sorted([too_few, small_weak, below, right], key=lambda c: _rank_key(c, params), reverse=True)
+    assert [c.k for c in order] == [0, 2, 3, 1]
+    literal = replace(params, score=replace(params.score, rank_eligible_first=False))
+    assert max([too_few, small_weak, below, right], key=lambda c: _rank_key(c, literal)) is too_few
+
+
+def test_runner_up_is_measured_against_its_own_threshold():
+    sp = MatchParams().score
+    top, few, small, plain = _candidate(0, 8, 0.853, 9), _candidate(1, 4, 0.89, 5), _candidate(2, 5, 0.82, 5), _candidate(3, 6, 0.70, 9)
+    gap = sp.min_score_small - sp.min_score
+    assert _runner_up_score([top, few, small, plain], sp) == pytest.approx(0.82 - gap)   # not 0.89, not 0.82
+    assert _runner_up_score([top, few], sp) is None
+    assert _runner_up_score([top, few], replace(sp, rank_eligible_first=False)) == 0.89
+
+
+def test_confidence_ignores_rivals_without_enough_matches(catalog):
+    """A near-perfect sky must not get a low confidence because of a 3-4 star fit to another template."""
+    params = MatchParams()
+    literal = replace(params, score=replace(params.score, rank_eligible_first=False))
+    rng = np.random.default_rng(SEED)
+    new, old = [], []
+    for con in catalog:
+        for _ in range(5):
+            stars, truth = make_point_set(con, rng, drop_frac=0.0, extra_frac=1.0)
+            size = tuple(truth["image_size"])
+            r = recognize(stars, catalog, params, image_size=size)
+            if r.abbr == con.abbr:
+                new.append(r.confidence)
+                old.append(recognize(stars, catalog, literal, image_size=size).confidence)
+    print(f"\nmedian confidence of correct results: {np.median(new):.2f} (rank by S alone: {np.median(old):.2f})")
+    assert np.median(new) > 0.8 and np.mean(new) > np.mean(old)

@@ -29,7 +29,7 @@ from scipy.spatial import KDTree
 
 from core import scoring
 from core.catalog import Catalog, Constellation, gnomonic_unproject
-from core.config import MatchParams
+from core.config import MatchParams, ScoreParams
 from core.models import MatchResult, Star
 from core.triangles import (
     PERMUTATION_PARITY,
@@ -224,6 +224,7 @@ class _Candidate:
     s_idx: np.ndarray       # indices into the star list
     resid: np.ndarray
     radius: float
+    n_template: int         # template stars used for matching (M)
     score: float = 0.0
     breakdown: dict = field(default_factory=dict)
 
@@ -284,13 +285,26 @@ def verify(con: Constellation, k: int, A0: np.ndarray, xy: np.ndarray,
             A = A_ref
             r = _radius(A)
             t, s, d = greedy_match(apply_transform(A, tpl[mi]), xy, r)
-    return _Candidate(k, A, tangent, mi[t], s, d, r)
+    return _Candidate(k, A, tangent, mi[t], s, d, r, len(mi))
 
 
 def _rank_key(c: _Candidate, params: MatchParams) -> tuple:
-    sp = params.score
-    eligible = len(c.t_idx) >= sp.min_inliers if sp.rank_eligible_first else True
-    return (eligible, c.score, len(c.t_idx))
+    """Sort key, best = largest: acceptable, enough inliers, S, number of inliers (§13.11)."""
+    sp, n = params.score, len(c.t_idx)
+    if not sp.rank_eligible_first:
+        return (c.score, n)
+    return (not scoring.is_unknown(n, c.score, sp, c.n_template), n >= sp.min_inliers, c.score, n)
+
+
+def _runner_up_score(best: list[_Candidate], sp: ScoreParams) -> float | None:
+    """S2 of the confidence margin. Only rivals with enough inliers count, and each one is measured
+    against its own acceptance threshold, so S1 - S2 compares like with like (§13.11)."""
+    top, others = best[0], best[1:]
+    if not sp.rank_eligible_first:
+        return others[0].score if others else None
+    t1 = scoring.score_threshold(top.n_template, sp)
+    return max((c.score - scoring.score_threshold(c.n_template, sp) + t1
+                for c in others if len(c.t_idx) >= sp.min_inliers), default=None)
 
 
 # ---------------------------------------------------------------------------
@@ -345,7 +359,8 @@ def recognize(stars: list[Star], catalog: Catalog, params: MatchParams, *,
     timing["verify"] = (time.perf_counter() - t0) * 1e3
 
     sp = params.score
-    candidates = [{"abbr": idx.constellations[c.k].abbr, "score": c.score} for c in best[: sp.n_candidates]]
+    candidates = [{"abbr": idx.constellations[c.k].abbr, "score": c.score, "n_inliers": len(c.t_idx),
+                   "min_score": scoring.score_threshold(c.n_template, sp)} for c in best[: sp.n_candidates]]
     if not best:
         timing["total"] = (time.perf_counter() - t_start) * 1e3
         return MatchResult(status="unknown", abbr=None, confidence=0.0, score=0.0,
@@ -354,10 +369,10 @@ def recognize(stars: list[Star], catalog: Catalog, params: MatchParams, *,
                            timing_ms=timing)
 
     top = best[0]
-    s2 = best[1].score if len(best) > 1 else None
+    s2 = _runner_up_score(best, sp)
     conf = scoring.confidence(top.score, s2, sp)
     n_inl = len(top.t_idx)
-    unknown = scoring.is_unknown(n_inl, top.score, sp)
+    unknown = scoring.is_unknown(n_inl, top.score, sp, top.n_template)
     timing["total"] = (time.perf_counter() - t_start) * 1e3
     return MatchResult(
         status="unknown" if unknown else "ok",

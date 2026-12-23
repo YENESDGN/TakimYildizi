@@ -78,5 +78,11 @@ def confidence(s1: float, s2: float | None, params: ScoreParams) -> float:
     return float(s1 * min(1.0, max(0.0, s1 - s2) / params.margin_scale))
 
 
-def is_unknown(n_inliers: int, s1: float, params: ScoreParams) -> bool:
-    return n_inliers < params.min_inliers or s1 < params.min_score
+def score_threshold(n_template: int | None, params: ScoreParams) -> float:
+    """Minimum accepted score for a template with `n_template` match stars (§13.11)."""
+    small = n_template is not None and n_template <= params.small_template
+    return params.min_score_small if small else params.min_score
+
+
+def is_unknown(n_inliers: int, s1: float, params: ScoreParams, n_template: int | None = None) -> bool:
+    return n_inliers < params.min_inliers or s1 < score_threshold(n_template, params)

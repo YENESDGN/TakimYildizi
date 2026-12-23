@@ -56,7 +56,8 @@ class MatchResult:
     matches: list[dict[str, Any]]
     """[{template_idx, star_idx, residual_px}]; template_idx indexes Constellation.stars."""
     candidates: list[dict[str, Any]]
-    """Top candidates [{abbr, score}], best first (returned also when 'unknown')."""
+    """Top candidates [{abbr, score, n_inliers, min_score}], best first (returned also when 'unknown').
+    Not always sorted by score: candidates that can be accepted come first (§13.11)."""
     n_detected: int
     n_inliers: int
     timing_ms: dict[str, float] = field(default_factory=dict)

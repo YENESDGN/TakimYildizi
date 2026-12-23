@@ -285,6 +285,9 @@ function catalogName(abbr) {
 async function renderResult(d) {
   const sp = d.params.match.score;
   const ok = d.status === "ok";
+  // Small templates (Cassiopeia) have a stricter threshold, so the one applied comes with the candidate (§13.11).
+  const best = d.candidates[0];
+  const minScore = best && isNum(best.min_score) ? best.min_score : sp.min_score;
   $("result").classList.remove("first");
   $("imgInfo").textContent = `${d.image_size[0]} × ${d.image_size[1]} px`;
 
@@ -308,7 +311,7 @@ async function renderResult(d) {
     const ul = el("ul", "why");
     if (d.n_detected <= FEW_STARS) ul.append(el("li", "", `Fotoğrafta yalnızca ${d.n_detected} yıldız tespit edildi; güvenilir tanıma için ${FEW_STARS}'den fazlası gerekir.`));
     if (d.n_inliers < sp.min_inliers) ul.append(el("li", "", `En iyi aday yalnızca ${d.n_inliers} yıldızla eşleşti; en az ${sp.min_inliers} gerekir.`));
-    if (isNum(d.score) && d.score < sp.min_score) ul.append(el("li", "", `En iyi puan ${fmtVsThreshold(d.score, sp.min_score)}, tanıma eşiği ${fmt(sp.min_score)}.`));
+    if (isNum(d.score) && d.score < minScore) ul.append(el("li", "", `En iyi puan ${fmtVsThreshold(d.score, minScore)}, tanıma eşiği ${fmt(minScore)}.`));
     ul.append(el("li", "tip", "Daha karanlık bir yerde, daha uzun pozlamayla ve takımyıldızının tamamı karede olacak şekilde çekmeyi deneyin. Gelişmiş ayarlardan k_mad değerini düşürmek de sönük yıldızları yakalar."));
     v.append(ul);
   }
@@ -341,13 +344,13 @@ async function renderResult(d) {
   const foot = $("scoreFoot");
   foot.replaceChildren();
   const score = isNum(d.score) ? d.score : total;
-  const passed = score >= sp.min_score;
+  const passed = score >= minScore;
   const trS = el("tr");
   const tdS = el("td");
   tdS.colSpan = 3;
   tdS.append(document.createTextNode("Puan S = Σ ağırlık × terim"));
-  tdS.append(el("span", "term-raw thr", `Tanıma eşiği ${fmt(sp.min_score)}, en az ${sp.min_inliers} eşleşen yıldız`));
-  trS.append(tdS, el("td", `n ${passed ? "pass" : "fail"}`, fmtVsThreshold(score, sp.min_score)));
+  tdS.append(el("span", "term-raw thr", `Tanıma eşiği ${fmt(minScore)}, en az ${sp.min_inliers} eşleşen yıldız`));
+  trS.append(tdS, el("td", `n ${passed ? "pass" : "fail"}`, fmtVsThreshold(score, minScore)));
   foot.append(trS);
 
   // candidates
@@ -359,8 +362,10 @@ async function renderResult(d) {
     const td = el("td");
     td.append(document.createTextNode(`${nm.tr} (${c.abbr})`));
     if (i === 0 && ok) td.append(svgIcon("i-star", "star"));
-    if (nm.en) td.append(el("span", "en", nm.en));
-    tr.append(el("td", "n", String(i + 1)), td, el("td", "n", fmtVsThreshold(c.score, sp.min_score)));
+    const notes = [nm.en, isNum(c.n_inliers) ? `${c.n_inliers} eşleşen yıldız` : "",
+      isNum(c.min_score) && c.min_score !== sp.min_score ? `eşik ${fmt(c.min_score)}` : ""].filter(Boolean);
+    if (notes.length) td.append(el("span", "en", notes.join(" · ")));
+    tr.append(el("td", "n", String(i + 1)), td, el("td", "n", fmtVsThreshold(c.score, isNum(c.min_score) ? c.min_score : sp.min_score)));
     cb.append(tr);
   });
   if (!d.candidates.length) {
