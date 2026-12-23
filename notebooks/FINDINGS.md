@@ -1,12 +1,26 @@
 # Notebook bulguları — IDE tarafı için öneriler
 
-_Son güncelleme: 2026-12-22 (Kraliçe kararı ve gerçek gökyüzü testi) · Kaynaklar: [`00_veri_kesfi.ipynb`](00_veri_kesfi.ipynb), [`01_eslestirme_saglamlik.ipynb`](01_eslestirme_saglamlik.ipynb), [`02_tespit_ayari.ipynb`](02_tespit_ayari.ipynb), [`03_gercek_gokyuzu.ipynb`](03_gercek_gokyuzu.ipynb)_
+_Son güncelleme: 2026-12-23 (bütün öneriler uygulandı, son değerlendirme) · Kaynaklar: [`00_veri_kesfi.ipynb`](00_veri_kesfi.ipynb), [`01_eslestirme_saglamlik.ipynb`](01_eslestirme_saglamlik.ipynb), [`02_tespit_ayari.ipynb`](02_tespit_ayari.ipynb), [`03_gercek_gokyuzu.ipynb`](03_gercek_gokyuzu.ipynb), [`04_degerlendirme.ipynb`](04_degerlendirme.ipynb)_
 
-Bu dosya notebook tarafının IDE tarafına geri bildirimidir. Bir faza başlamadan önce okunmalı. "Onay gerekir" veya "onay bekliyor" olarak işaretlenen maddeler kullanıcı onaylamadan uygulanmaz.
+Bu dosya notebook tarafının IDE tarafına geri bildirimidir. **Açık öneri kalmadı.** Aşağısı, kararların neden alındığının kaydıdır.
 
 ---
 
-## Uygulanacaklar
+## Son değerlendirme (notebook 04, 2026-12-23)
+
+| Sınav | Faz 6 ayarları | Son hal |
+|---|---|---|
+| Sentetik set, `maglimit`: ilk tahmin doğru | 0.87 | **0.93** |
+| Sentetik set, `random` (eski senaryo) | 0.76 | **0.84** |
+| Simüle telefon fotoğrafı (240): doğru / yanlış | 0.625 / 0.029 | **0.929 / 0** |
+| Simüle boş kare (120): "tanınamadı" | 0.892 | **1.000** |
+| Doğru sonuçta medyan güven (simüle) | 0.72 | **0.94** |
+
+Gerçek fotoğraflar (son hal): portre 10/10, katalog dışı 13/13 "tanınamadı", geniş açı manzara 4/12; hiçbirinde yanlış ad yok. Sınırlar notebook 04, bölüm 4'te.
+
+---
+
+## Uygulandı (2026-12-23, IDE_PROMPT §13.8–13.11)
 
 ### 1. Kraliçe kararı: A — onaylandı (kullanıcı, 2026-12-22)
 
@@ -16,7 +30,7 @@ Bu dosya notebook tarafının IDE tarafına geri bildirimidir. Bir faza başlama
 - `scripts/evaluate.py`, `_ensure_synthetic`: önceki seti yeniden kullanırken yalnızca `seed` ve `n_per_class` karşılaştırılıyor. `drop_mode` da karşılaştırılmalı; yoksa `data/synthetic/` altındaki eski görüntüler sessizce kullanılır.
 - Testler: `test_top1_accuracy_point_sets` ve `test_true_inliers_found_by_verification`, `drop_mode="maglimit"` ile koşar. İkincisi de gerekli, çünkü rastgele eksiltmede Kraliçe 4 yıldıza düşüyor ve eşleşme listesi boş dönüyor.
 
-### 2. Tespit düzeltmesi — onay bekliyor (algoritma adımı)
+### 2. Tespit düzeltmesi — onaylandı (kullanıcı, 2026-12-23)
 
 İkisi birlikte uygulanmalı. **Medyan filtre tek başına eklenmemeli:** arka planı düzleştirdiği için gürültü tahminini sıfıra yaklaştırıyor ve `test_gray_and_16bit_input` kırılıyor.
 
@@ -25,7 +39,7 @@ Bu dosya notebook tarafının IDE tarafına geri bildirimidir. Bir faza başlama
 
 ### 3. Varsayılan değerler (spesifikasyon değişikliği değil)
 
-| Parametre | Şimdi | Öneri |
+| Parametre | Önce | Şimdi |
 |---|---|---|
 | `DetectionParams.top_n` | 25 | **40** |
 | `MatchParams.recenter_top_k` | 3 | **20** |
@@ -42,7 +56,17 @@ Bu dosya notebook tarafının IDE tarafına geri bildirimidir. Bir faza başlama
 - Simüle edilmiş 12 MP telefon fotoğrafları (03 notebook'u): doğru tanıma 0,588 → **0,871**, yanlış tanıma %4,2 → 0. Boş karelerde yanlış tanıma 60 karede 6'dan 0'a iniyor; ek ölçümlerde 100 boş karede 3 yanlış çıktı, yani oran sıfır değil.
 - Tanıma adımı görüntü başına yaklaşık 0,07 s'den 0,3 s'ye çıkıyor.
 
-Uygulandıktan sonra `evaluate.py` yeniden çalıştırılmalı, `results/` ve HANDOFF güncellenmeli.
+Uygulandı; `results/` ve HANDOFF güncel.
+
+### 4. Gerçek fotoğrafların gösterdiği son sorun (§13.11)
+
+Notebook tarafı "projeyi bitir" yetkisiyle uyguladı.
+
+- **Belirti:** İlk gerçek fotoğraf denemesinde Akrep portresi "tanınamadı" çıktı ve Avcı'nın güveni %14'te kaldı. İkisinin de nedeni Kraliçe'ydi: şablonu 5 yıldızlı olduğu için 3–4 yıldızla bile S = 0,89 alabiliyor. Bu aday kabul edilemez, ama birinci sırada kaldığı için doğru adayı engelliyor ya da güven farkını küçültüyordu.
+- **Çözüm:** (a) kabul edilebilir adaylar önde sıralanıyor; (b) en fazla 5 yıldızlı şablonun eşiği 0,88; (c) güven farkı yalnız yeterli eşleşmesi olan rakiplere, her birinin kendi eşiğine göre hesaplanıyor.
+- **(b) neden gerekli:** (a) tek başına boş karelerde Kraliçe yanlışlarını artırıyor (ayrı sette 240 boş karede 9 → 19). 0,88 ile 3'e iniyor ve kalan üçü Çoban.
+- **Eşik nasıl seçildi:** 360 simüle fotoğraflık geliştirme setinde beş yıldızı da eşleşen rastlantı Kraliçeleri en fazla 0,876 aldı (104 örnek), gerçeklerin medyanı 0,985. 0,82–0,92 arası aynı sonucu veriyor. Sonra ayrı bir 480 fotoğraflık sette bir kez sınandı.
+- **Gerçek fotoğrafta karşılığı:** Yelken (Vela) karesinde Kraliçe 0,80 aldı. Eski eşikle yanlış tanınacaktı; şimdi "tanınamadı".
 
 ---
 
@@ -262,7 +286,6 @@ Görüntü üçgenlerinde en kısa kenar, çalışma çözünürlüğünde `min_
 
 ---
 
-## Notebook tarafında sıradakiler
+## Açık kalan
 
-- **"Uygulanacaklar" listesi uygulanınca — `04_degerlendirme.ipynb`:** yeniden üretilen `results/*.csv` üzerinden karışıklık matrisi, sınıf ve koşul kırılımları, hata örnekleri ve rapor grafikleri.
-- **Gerçek fotoğraflar:** `data/samples/real/` hâlâ boş. Birkaç fotoğraf ve `labels.csv` eklendiğinde 04 notebook'u gerçek set için de rapor üretecek. Doğru etiket için nova.astrometry.net kullanılabilir.
+- **Kendi telefon fotoğrafımız yok.** Birkaç kare `data/samples/real/` altına, satırları `labels.csv`'ye eklenip `evaluate.py --set real` çalıştırıldığında bu boşluk kapanır. Doğru etiket için nova.astrometry.net kullanılabilir.

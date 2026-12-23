@@ -19,9 +19,11 @@ Notebook tarafının IDE tarafına geri bildirimi **[`FINDINGS.md`](FINDINGS.md)
 | [`01_eslestirme_saglamlik.ipynb`](01_eslestirme_saglamlik.ipynb) | Faz 2 | Puan formülü teşhisi, HANDOFF §7 önerilerinin karşılaştırması, ön doğrulama yarıçapı, Kraliçe sınırı. `core.matching` iç fonksiyonlarını kullanır; çalışması yaklaşık 3 dakika sürer. |
 | [`02_tespit_ayari.ipynb`](02_tespit_ayari.ipynb) | Faz 3–4 | Uçtan uca kaybın kaynağı (sıcak pikseller, gürültü lekeleri), düzeltmelerin karşılaştırması, eşik yöntemleri, ara adım görselleri. Görüntüleri `data/synthetic/nb02/` altına yazar; Linux'ta 2 işçiyle yaklaşık 8 dakika sürer. |
 | [`03_gercek_gokyuzu.ipynb`](03_gercek_gokyuzu.ipynb) | Faz 6 | HYG'den üretilen gerçek gökyüzüyle test: kaybın adımı, `top_n` / `recenter_top_k` / `min_inliers`, simüle edilmiş 12 MP telefon fotoğrafları, eşik çöküşü, kaç yıldız görünmeli. `data/raw/hygdata_v41.csv` gerekir; 2 işçiyle yaklaşık 25 dakika sürer. |
-| `04_degerlendirme.ipynb` | FINDINGS listesi uygulanınca | Değerlendirme CSV'lerinden rapor grafikleri, gerçek fotoğraf seti *(planlandı)* |
+| [`04_degerlendirme.ipynb`](04_degerlendirme.ipynb) | Son hal | Rapor sayıları ve grafikleri: sentetik karışıklık matrisi ve hata incelemesi, Faz 6 ile adil karşılaştırma, simüle telefon fotoğrafı, 35 gerçek fotoğraf, sınırlar. `results/*.csv` ve `data/raw/hygdata_v41.csv` gerekir; 2 işçiyle yaklaşık 8 dakika sürer. |
 
-`figures/` klasöründeki PNG'ler notebook'lar tarafından üretilir ve raporda doğrudan kullanılabilir.
+`figures/` klasöründeki görseller notebook'lar tarafından üretilir ve raporda doğrudan kullanılabilir. `04_portreler.jpg` ve `04_manzara.jpg` CC BY 4.0 fotoğraflar içerir; künyeleri görselin altında yazılı, kırpmayın.
+
+`gokyuzu.py`: 03'teki telefon fotoğrafı simülasyonunun modül hali; 04 kullanıyor.
 
 ## Çalıştırma
 
