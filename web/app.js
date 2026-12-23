@@ -238,7 +238,7 @@ function setView(view) {
   pair.dataset.view = view;
   for (const b of document.querySelectorAll(".seg-btn")) b.setAttribute("aria-pressed", String(b.dataset.view === view));
   const hint = {
-    result: "Takımyıldızı çizgileri ve eşleşen yıldızlar",
+    result: state.data && state.data.status !== "ok" ? "Çizgi çizilmedi: takımyıldızı tanınamadı" : "Takımyıldızı çizgileri ve eşleşen yıldızlar",
     compare: "Ayırıcıyı sürükleyin: solda orijinal, sağda sonuç",
     original: "Yüklenen fotoğraf, işlenmeden",
   }[view];
@@ -311,8 +311,14 @@ async function renderResult(d) {
     const ul = el("ul", "why");
     if (d.n_detected <= FEW_STARS) ul.append(el("li", "", `Fotoğrafta yalnızca ${d.n_detected} yıldız tespit edildi; güvenilir tanıma için ${FEW_STARS}'den fazlası gerekir.`));
     if (d.n_inliers < sp.min_inliers) ul.append(el("li", "", `En iyi aday yalnızca ${d.n_inliers} yıldızla eşleşti; en az ${sp.min_inliers} gerekir.`));
-    if (isNum(d.score) && d.score < minScore) ul.append(el("li", "", `En iyi puan ${fmtVsThreshold(d.score, minScore)}, tanıma eşiği ${fmt(minScore)}.`));
-    ul.append(el("li", "tip", "Daha karanlık bir yerde, daha uzun pozlamayla ve takımyıldızının tamamı karede olacak şekilde çekmeyi deneyin. Gelişmiş ayarlardan k_mad değerini düşürmek de sönük yıldızları yakalar."));
+    if (isNum(d.score) && d.score < minScore) {
+      const con = best && minScore !== sp.min_score ? state.catalog[best.abbr] : null;
+      const why = con ? ` ${con.name_tr} yalnızca ${con.n_match_stars} yıldızla tanımlı; rastgele benzerlik kolay olduğu için eşiği daha yüksek.` : "";
+      ul.append(el("li", "", `En iyi puan ${fmtVsThreshold(d.score, minScore)}, tanıma eşiği ${fmt(minScore)}.${why}`));
+    }
+    ul.append(el("li", "tip", d.n_detected <= FEW_STARS
+      ? "Daha karanlık bir yerde, daha uzun pozlamayla ve takımyıldızının tamamı karede olacak şekilde çekmeyi deneyin. Gelişmiş ayarlardan k_mad değerini düşürmek de sönük yıldızları yakalar."
+      : "Fotoğraftaki takımyıldızı katalogda olmayabilir. Katalogdaysa ama karede küçük kalıyorsa, fotoğrafı onun çevresinden kırpıp yeniden deneyin."));
     v.append(ul);
   }
 

@@ -31,6 +31,15 @@ def orion(catalog):
     return img, truth
 
 
+@pytest.fixture(scope="module")
+def ev():
+    """scripts/evaluate.py as a module (scripts/ is not a package)."""
+    spec = importlib.util.spec_from_file_location("evaluate", ROOT / "scripts" / "evaluate.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
 def test_pipeline_end_to_end(catalog, orion):
     img, truth = orion
     det, m = run(img, catalog, PipelineParams(), debug=True)
@@ -72,9 +81,7 @@ def test_ascii_fold():
     assert ascii_fold("Büyükayı Kraliçe Kuğu İkizler Boğa Çoban") == "Buyukayi Kralice Kugu Ikizler Boga Coban"
 
 
-def test_evaluate_script_writes_csv_and_params(tmp_path):
-    spec = importlib.util.spec_from_file_location("evaluate", ROOT / "scripts" / "evaluate.py")
-    ev = importlib.util.module_from_spec(spec); spec.loader.exec_module(ev)
+def test_evaluate_script_writes_csv_and_params(ev, tmp_path):
     syn, out = tmp_path / "syn", tmp_path / "results"
     assert ev.main(["--set", "synthetic", "--seed", "3", "--n-per-class", "1", "--synthetic-dir", str(syn),
                     "--out", str(out), "--workers", "1"]) == 0
@@ -87,10 +94,8 @@ def test_evaluate_script_writes_csv_and_params(tmp_path):
     assert PipelineParams.from_dict(meta["pipeline_params"]) == PipelineParams()
 
 
-def test_evaluate_regenerates_set_from_another_scenario(tmp_path):
+def test_evaluate_regenerates_set_from_another_scenario(ev, tmp_path):
     """A cached synthetic set is only reused when it was drawn with the same scenario (§13.8)."""
-    spec = importlib.util.spec_from_file_location("evaluate", ROOT / "scripts" / "evaluate.py")
-    ev = importlib.util.module_from_spec(spec); spec.loader.exec_module(ev)
     syn = tmp_path / "syn"
     base = ["--set", "synthetic", "--seed", "4", "--n-per-class", "1", "--synthetic-dir", str(syn),
             "--out", str(tmp_path / "out"), "--workers", "1"]
@@ -99,3 +104,15 @@ def test_evaluate_regenerates_set_from_another_scenario(tmp_path):
     stamp = (syn / "Ori_000.png").stat().st_mtime_ns
     assert ev.main(base + ["--drop-mode", "random"]) == 0 and (syn / "Ori_000.png").stat().st_mtime_ns == stamp
     assert ev.main(base) == 0 and mode() == "maglimit"
+
+
+def test_real_photos(ev, tmp_path):
+    """Licensed real photos (data/samples/real): portraits are recognised, skies outside the catalogue
+    are rejected and no photo gets a wrong name. Wide landscape shots may stay 'unknown' (HANDOFF §7)."""
+    assert ev.main(["--set", "real", "--out", str(tmp_path), "--workers", "1"]) == 0
+    with open(tmp_path / "eval_real.csv", encoding="utf-8") as f:
+        rows = list(csv.DictReader(f))
+    group = lambda name: [r for r in rows if r["image"].startswith(name + "_")]
+    assert (len(group("portrait")), len(group("none")), len(group("wide"))) == (10, 13, 12)
+    assert all(r["correct"] == "True" for r in group("portrait") + group("none"))
+    assert all(r["pred_abbr"] in (r["true_abbr"], "none") for r in rows)
