@@ -52,13 +52,14 @@ def test_frozen_and_hashable():
 
 def test_spec_defaults():
     d, m, s = DetectionParams(), MatchParams(), ScoreParams()
-    assert (d.max_side, d.bg_ksize, d.denoise_sigma, d.k_mad, d.top_n) == (1600, 51, 1.0, 4.0, 25)
+    assert (d.max_side, d.bg_ksize, d.denoise_sigma, d.k_mad, d.top_n) == (1600, 51, 1.0, 5.0, 40)  # §13.10
+    assert (d.hot_pixel_median_ksize, d.min_noise_sigma) == (3, 0.3)  # §13.9
     assert (d.min_area, d.max_area_frac, d.max_elongation, d.saturation_level) == (2, 0.002, 3.0, 250.0)
     assert (m.invariant_tol, m.min_angle_deg, m.ambiguity_tol, m.max_hypotheses) == (0.02, 10.0, 0.02, 300)
     assert (m.r_min_px, m.r_frac) == (3.0, 0.04)
-    assert (m.r_frac_coarse, m.recenter_top_k, m.recenter_iters, m.min_side_px) == (0.08, 3, 2, 30.0)  # §13
+    assert (m.r_frac_coarse, m.recenter_top_k, m.recenter_iters, m.min_side_px) == (0.08, 20, 2, 30.0)  # §13
     assert (s.w_inliers, s.w_residual, s.w_brightness, s.w_votes) == (0.4, 0.5, 0.1, 0.0)  # §13.6
-    assert (s.margin_scale, s.min_inliers, s.min_score) == (0.2, 4, 0.77)
+    assert (s.margin_scale, s.min_inliers, s.min_score) == (0.2, 5, 0.77)  # §13.8
     assert CatalogParams().match_mag_limit == 4.0
 
 

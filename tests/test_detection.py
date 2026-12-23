@@ -114,3 +114,37 @@ def test_gray_and_16bit_input():
     det = detect_stars(img, DetectionParams())  # 16-bit gray, no colour channels
     assert len(det.stars) >= 1
     assert (det.stars[0].x, det.stars[0].y) == pytest.approx((450, 300), abs=0.3)
+
+
+def test_hot_pixels_removed_before_downscaling(catalog):
+    """§13.9: single-pixel spikes disappear, real stars stay (also in a downscaled 12 MP frame)."""
+    size = (4000, 3000)
+    rng = np.random.default_rng(6)
+    stars, truth = make_point_set(catalog["Ori"], rng, noise_px=0.0, image_size=size, extra_frac=0.0, drop_frac=0.0)
+    big = [replace(s, flux=s.flux * 6.25) for s in stars]                # same peaks after 2.5x downscaling
+    img = render_star_field(big, size, rng, psf_sigma=2.0, noise_sigma=2.0, bg_gradient=0.0, hot_pixels=200)
+    p = DetectionParams()
+    on, off = detect_stars(img, p), detect_stars(img, replace(p, hot_pixel_median_ksize=0))
+    xy = np.array(truth["true_xy"])
+    # a hot pixel (150-255) keeps at least (150 - 45) / 2.5**2 = 17 flux units after downscaling;
+    # what is left below that are 2-4 px noise blobs, two orders fainter than any star here
+    hot = lambda det: sum(s.flux > 15 and np.hypot(*(xy - (s.x, s.y)).T).min() > 10 for s in det.stars)
+    assert hot(on) == 0 and hot(off) > 10
+    assert _bright_recall_and_error(on, truth)[0] == 1.0
+
+
+def test_threshold_does_not_collapse_on_smooth_sky():
+    """§13.9: a dark, denoised phone sky has MAD = 0; without the noise floor every faint step passes."""
+    h, w = 900, 1200
+    img = np.full((h, w), 3, np.uint8)
+    img[:, w // 2:] = 4                                                    # 1 gray level step (8-bit banding)
+    rng = np.random.default_rng(7)
+    img[rng.random((h, w)) < 0.02] += 1
+    sources = [(200, 200), (610, 450), (900, 700)]
+    for x, y in sources:
+        cv2.circle(img, (x, y), 2, 200, -1)
+    p = replace(DetectionParams(), hot_pixel_median_ksize=0)
+    with_floor = detect_stars(img, p, debug=True)
+    without = detect_stars(img, replace(p, min_noise_sigma=0.0), debug=True)
+    assert (without.debug["mask"] > 0).mean() > 0.05 > 0.001 > (with_floor.debug["mask"] > 0).mean()
+    assert sorted((round(s.x), round(s.y)) for s in with_floor.stars) == sorted(sources)

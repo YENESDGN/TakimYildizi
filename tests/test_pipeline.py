@@ -85,3 +85,17 @@ def test_evaluate_script_writes_csv_and_params(tmp_path):
     meta = json.loads((out / "eval_synthetic_params.json").read_text(encoding="utf-8"))
     assert meta["seed"] == 3 and "pipeline_params" in meta and "top1" in meta["summary"]
     assert PipelineParams.from_dict(meta["pipeline_params"]) == PipelineParams()
+
+
+def test_evaluate_regenerates_set_from_another_scenario(tmp_path):
+    """A cached synthetic set is only reused when it was drawn with the same scenario (§13.8)."""
+    spec = importlib.util.spec_from_file_location("evaluate", ROOT / "scripts" / "evaluate.py")
+    ev = importlib.util.module_from_spec(spec); spec.loader.exec_module(ev)
+    syn = tmp_path / "syn"
+    base = ["--set", "synthetic", "--seed", "4", "--n-per-class", "1", "--synthetic-dir", str(syn),
+            "--out", str(tmp_path / "out"), "--workers", "1"]
+    mode = lambda: json.loads((syn / "params.json").read_text(encoding="utf-8"))["drop_mode"]
+    assert ev.main(base + ["--drop-mode", "random"]) == 0 and mode() == "random"
+    stamp = (syn / "Ori_000.png").stat().st_mtime_ns
+    assert ev.main(base + ["--drop-mode", "random"]) == 0 and (syn / "Ori_000.png").stat().st_mtime_ns == stamp
+    assert ev.main(base) == 0 and mode() == "maglimit"

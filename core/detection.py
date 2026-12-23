@@ -1,6 +1,7 @@
 """Star detection: image -> list of stars (docs/IDE_PROMPT.md §5.1).
 
-gray -> (downscale) -> median background (8-bit) -> subtract -> Gaussian denoise
+gray -> 3x3 median against hot pixels (original resolution, §13.9) -> (downscale)
+-> median background (8-bit) -> subtract -> Gaussian denoise
 -> threshold (MAD / Otsu / adaptive) -> 8-connected components -> area and
 elongation filters -> background-subtracted flux and intensity-weighted
 centroid -> brightest ``top_n``, coordinates mapped back to ORIGINAL pixels.
@@ -42,9 +43,8 @@ def threshold_mask(denoised: np.ndarray, params: DetectionParams) -> np.ndarray:
     if method == "mad":
         med = float(np.median(denoised))
         mad = float(np.median(np.abs(denoised - med)))
-        thr = med + params.k_mad * 1.4826 * mad
-        if mad == 0.0:  # noiseless image: anything above the median level
-            thr = med + np.finfo(np.float32).eps
+        thr = med + params.k_mad * max(1.4826 * mad, params.min_noise_sigma)
+        thr = max(thr, med + float(np.finfo(np.float32).eps))  # floor disabled and MAD = 0
         return np.where(denoised > thr, 255, 0).astype(np.uint8)
     u8 = np.clip(denoised, 0, 255).astype(np.uint8)
     if method == "otsu":
@@ -97,6 +97,8 @@ def detect_stars(image_bgr: np.ndarray, params: DetectionParams, debug: bool = F
     components_overlay (BGR u8: kept components green with rings, rejected red).
     """
     gray0 = to_gray_u8(image_bgr)
+    if params.hot_pixel_median_ksize > 1:
+        gray0 = cv2.medianBlur(gray0, _odd(params.hot_pixel_median_ksize))
     h0, w0 = gray0.shape
     scale = 1.0
     if max(h0, w0) > params.max_side:

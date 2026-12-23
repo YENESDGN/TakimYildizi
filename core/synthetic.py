@@ -54,6 +54,7 @@ def make_point_set(template: Constellation, rng: np.random.Generator,
                    flux_zero_point: float = 2.0e4, flux_noise: float = 0.3,
                    psf_sigma: float = 1.5, saturation_level: float = 250.0,
                    drop_mode: str = "random",
+                   mag_limit_range: tuple[float, float] = (3.5, 4.5),
                    ) -> tuple[list[Star], dict[str, Any]]:
     """Simulate the detected stars of a photo of ``template``.
 
@@ -65,7 +66,9 @@ def make_point_set(template: Constellation, rng: np.random.Generator,
         centre. If None, a random in-frame position is drawn for the constellation
         and the offset follows from it; if given, the direction is random.
     drop_frac: fraction of real stars removed (round(drop_frac * M)).
-    drop_mode: "random" (any star, default) or "faintest" (faintest first, §13.7).
+    drop_mode: "random" (any star, default), "faintest" (faintest first, §13.7) or
+      "maglimit" (§13.8): a limiting magnitude is drawn uniformly from ``mag_limit_range``
+      and every fainter template star is missing, as in a real photo; drop_frac is ignored.
     extra_frac: fake points (planets / aircraft) added, round(extra_frac * M), uniform in the frame.
     Real stars falling outside the frame are removed as well.
 
@@ -111,15 +114,21 @@ def make_point_set(template: Constellation, rng: np.random.Generator,
 
     inside = ((true_xy[:, 0] >= 0) & (true_xy[:, 0] <= w - 1) &
               (true_xy[:, 1] >= 0) & (true_xy[:, 1] <= h - 1) & np.all(np.isfinite(true_xy), axis=1))
-    n_drop = int(round(drop_frac * m_count))
+    if drop_mode not in ("random", "faintest", "maglimit"):
+        raise ValueError(f"unknown drop_mode {drop_mode!r}")
     keep = np.ones(m_count, bool)
-    if n_drop:
-        if drop_mode == "random":
+    mag_limit = None
+    if drop_mode == "maglimit":
+        mag_limit = float(rng.uniform(*mag_limit_range))
+        keep = template.mags[mi] <= mag_limit
+        n_drop = int((~keep).sum())
+        drop_frac = n_drop / m_count
+    else:
+        n_drop = int(round(drop_frac * m_count))
+        if n_drop and drop_mode == "random":
             keep[rng.choice(m_count, size=min(n_drop, m_count), replace=False)] = False
-        elif drop_mode == "faintest":
+        elif n_drop:
             keep[np.argsort(-template.mags[mi], kind="stable")[:n_drop]] = False
-        else:
-            raise ValueError(f"unknown drop_mode {drop_mode!r}")
     keep &= inside
     real_rows = np.flatnonzero(keep)
     real_xy = true_xy[real_rows] + rng.normal(0.0, noise_px, (len(real_rows), 2))
@@ -152,6 +161,7 @@ def make_point_set(template: Constellation, rng: np.random.Generator,
         "drop_frac": float(drop_frac),
         "extra_frac": float(extra_frac),
         "drop_mode": drop_mode,
+        "mag_limit": mag_limit,
         "n_real": int(len(real_rows)),
         "n_fake": int(n_extra),
         "n_dropped": int(n_drop),

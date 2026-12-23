@@ -56,14 +56,20 @@ class DetectionParams(_ParamsMixin):
 
     max_side: int = 1600
     """Longest image side at working resolution; larger images are downscaled."""
+    hot_pixel_median_ksize: int = 3
+    """Median kernel (odd) that removes hot pixels from the gray image at ORIGINAL resolution,
+    before downscaling; 0 = off (§13.9). After downscaling it would also erase small stars."""
     bg_ksize: int = 51
     """Median-blur kernel size (odd) for background estimation."""
     denoise_sigma: float = 1.0
     """Gaussian sigma (working px) for denoising."""
     threshold_method: Literal["mad", "otsu", "adaptive"] = "mad"
     """Threshold method."""
-    k_mad: float = 4.0
-    """MAD threshold: median + k_mad * 1.4826 * MAD."""
+    k_mad: float = 5.0
+    """MAD threshold: median + k_mad * max(1.4826 * MAD, min_noise_sigma)."""
+    min_noise_sigma: float = 0.3
+    """Floor of the noise estimate in gray levels (§13.9). Rounding to 8 bits alone gives
+    1/sqrt(12) = 0.29; on very smooth skies MAD drops to 0 and the threshold would collapse."""
     adaptive_block_size: int = 51
     """Neighbourhood size (odd) for the 'adaptive' method."""
     adaptive_c: float = -5.0
@@ -76,8 +82,9 @@ class DetectionParams(_ParamsMixin):
     """Maximum major/minor axis ratio from second moments (rejects trails)."""
     saturation_level: float = 250.0
     """Peak gray value at or above which a star is flagged saturated."""
-    top_n: int = 25
-    """Number of brightest stars kept."""
+    top_n: int = 40
+    """Number of brightest stars kept. A phone's main camera sees about 40 stars down to m = 4,
+    the depth of the templates (§13.10)."""
 
 
 @dataclass(frozen=True)
@@ -96,8 +103,8 @@ class ScoreParams(_ParamsMixin):
     """Spearman rho is taken as 0 with fewer matches than this."""
     margin_scale: float = 0.2
     """m in conf = S1 * min(1, (S1 - S2) / m)."""
-    min_inliers: int = 4
-    """Below this many inliers the result is 'unknown'."""
+    min_inliers: int = 5
+    """Below this many inliers the result is 'unknown' (§13.8)."""
     min_score: float = 0.77
     """Below this best score the result is 'unknown'."""
     n_candidates: int = 3
@@ -133,8 +140,8 @@ class MatchParams(_ParamsMixin):
     """Final match radius as a fraction of the projected template diameter."""
     r_frac_coarse: float = 0.08
     """Coarse pre-verification radius fraction, before recentering (§13.1)."""
-    recenter_top_k: int = 3
-    """Hypotheses per constellation that get recentered (§13.1)."""
+    recenter_top_k: int = 20
+    """Hypotheses per constellation that get recentered (§13.1, §13.10)."""
     recenter_iters: int = 2
     """Recentering iterations (§13.1)."""
     score: ScoreParams = field(default_factory=ScoreParams)

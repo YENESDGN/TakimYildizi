@@ -59,3 +59,18 @@ def test_drop_mode_faintest(catalog):
     assert max(con.mags[list(kept)]) <= min(con.mags[list(dropped)])
     with pytest.raises(ValueError):
         make_point_set(con, np.random.default_rng(5), drop_mode="bogus")
+
+
+def test_drop_mode_maglimit(catalog):
+    con = catalog["Ori"]
+    _, t = make_point_set(con, np.random.default_rng(6), drop_mode="maglimit", mag_limit_range=(2.0, 3.0),
+                          extra_frac=0.0)
+    kept = [i for i in t["star_template_idx"] if i >= 0]
+    expected = [i for i in con.match_idx if con.mags[i] <= t["mag_limit"]]
+    assert 2.0 <= t["mag_limit"] <= 3.0 and sorted(kept) == sorted(expected)
+    assert t["n_dropped"] == len(con.match_idx) - len(expected) > 0
+    # with the default range Cassiopeia never loses a star (faintest: m = 3.38), unlike with "random"
+    for seed in range(10):
+        _, t = make_point_set(catalog["Cas"], np.random.default_rng(seed), drop_mode="maglimit", extra_frac=0.0)
+        assert t["n_dropped"] == 0
+    assert make_point_set(con, np.random.default_rng(6))[1]["mag_limit"] is None

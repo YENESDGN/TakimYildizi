@@ -111,18 +111,20 @@ def _evaluate_one(job: dict) -> dict:
 
 def _ensure_synthetic(args) -> Path:
     p = args.synthetic_dir / "params.json"
-    want = {"seed": args.seed, "n_per_class": args.n_per_class}
+    want = {"seed": args.seed, "n_per_class": args.n_per_class, "drop_mode": args.drop_mode}
     if p.exists():
         have = json.loads(p.read_text(encoding="utf-8"))
         if all(have.get(k) == v for k, v in want.items()) and (args.synthetic_dir / "labels.csv").exists():
             return args.synthetic_dir
-    print(f"[gen ] synthetic set: seed={args.seed}, n_per_class={args.n_per_class} -> {args.synthetic_dir}")
+    print(f"[gen ] synthetic set: seed={args.seed}, n_per_class={args.n_per_class}, "
+          f"drop_mode={args.drop_mode} -> {args.synthetic_dir}")
     for f in args.synthetic_dir.glob("*"):
         if f.suffix in (".png", ".json", ".csv"):
             f.unlink()
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import make_synthetic  # same scripts/ directory
     make_synthetic.main(["--n-per-class", str(args.n_per_class), "--seed", str(args.seed),
+                         "--drop-mode", args.drop_mode,
                          "--out", str(args.synthetic_dir), "--catalog", str(args.catalog)])
     return args.synthetic_dir
 
@@ -185,6 +187,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--set", choices=("synthetic", "real", "all"), default="synthetic")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--n-per-class", type=int, default=10)
+    ap.add_argument("--drop-mode", choices=("random", "faintest", "maglimit"), default="maglimit",
+                    help="scenario of the synthetic set (§13.8)")
     ap.add_argument("--out", type=Path, default=ROOT / "results")
     ap.add_argument("--params", type=Path, default=None, help="PipelineParams JSON (partial dicts allowed)")
     ap.add_argument("--catalog", type=Path, default=DEFAULT_CATALOG_PATH)

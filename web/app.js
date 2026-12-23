@@ -26,11 +26,12 @@ const fmtVsThreshold = (v, thr) => (isNum(v) && isNum(thr) && fmt(v) === fmt(thr
 const clamp01 = (v) => Math.max(0, Math.min(1, isNum(v) ? v : 0));
 
 const MAX_BYTES = 15 * 1024 * 1024;
+const FEW_STARS = 20; // above this, recognition is reliable (notebooks/03_gercek_gokyuzu.ipynb, section 6)
 const REDUCED = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 const STEPS = [
   ["gray", "Gri tonlama",
-    "Renkli fotoğraf tek kanala indirildi; büyükse uzun kenar 1600 px'e küçültüldü."],
+    "Renkli fotoğraf tek kanala indirildi. 3×3 median filtre tek piksellik sıcak noktaları sildi; ardından büyükse uzun kenar 1600 px'e küçültüldü."],
   ["background", "Arka plan tahmini",
     "Büyük çekirdekli (51 px) median filtre yıldızları siler; gökyüzü parlaklığı ve ışık kirliliği gradyanı kalır."],
   ["subtracted", "Arka plan çıkarılmış",
@@ -38,9 +39,9 @@ const STEPS = [
   ["denoised", "Gürültü giderilmiş",
     "Gauss filtresi (σ = 1) piksel gürültüsünü bastırır, yıldızları korur."],
   ["mask", "Eşikleme maskesi",
-    "Eşik = medyan + k · 1,4826 · MAD (gürbüz gürültü tahmini). Beyaz pikseller yıldız adayıdır."],
+    "Eşik = medyan + k · σ. Gürültü tahmini σ = 1,4826 · MAD, en az 0,3 gri seviye. Beyaz pikseller yıldız adayıdır."],
   ["components_overlay", "Bağlantılı bileşenler",
-    "8-komşulukla bulunan bileşenler. Yeşil: kabul edildi, halkalı olanlar en parlak yıldızlar. Kırmızı: alan ya da uzama filtresine takıldı (uçak izi, sıcak piksel)."],
+    "8-komşulukla bulunan bileşenler. Yeşil: kabul edildi, halkalı olanlar en parlak yıldızlar. Kırmızı: alan ya da uzama filtresine takıldı (uçak izi, büyük leke)."],
 ];
 
 const TERMS = [
@@ -305,7 +306,7 @@ async function renderResult(d) {
     v.append(el("span", "state unknown", "Tanınamadı"));
     v.append(el("h2", "v-name", "Takımyıldızı bulunamadı"));
     const ul = el("ul", "why");
-    if (d.n_detected < 4) ul.append(el("li", "", `Fotoğrafta yalnızca ${d.n_detected} yıldız tespit edildi.`));
+    if (d.n_detected <= FEW_STARS) ul.append(el("li", "", `Fotoğrafta yalnızca ${d.n_detected} yıldız tespit edildi; güvenilir tanıma için ${FEW_STARS}'den fazlası gerekir.`));
     if (d.n_inliers < sp.min_inliers) ul.append(el("li", "", `En iyi aday yalnızca ${d.n_inliers} yıldızla eşleşti; en az ${sp.min_inliers} gerekir.`));
     if (isNum(d.score) && d.score < sp.min_score) ul.append(el("li", "", `En iyi puan ${fmtVsThreshold(d.score, sp.min_score)}, tanıma eşiği ${fmt(sp.min_score)}.`));
     ul.append(el("li", "tip", "Daha karanlık bir yerde, daha uzun pozlamayla ve takımyıldızının tamamı karede olacak şekilde çekmeyi deneyin. Gelişmiş ayarlardan k_mad değerini düşürmek de sönük yıldızları yakalar."));

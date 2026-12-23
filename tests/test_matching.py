@@ -30,14 +30,15 @@ def _run(catalog, con, rng, params, **kw):
 
 
 def test_top1_accuracy_point_sets(catalog):
-    """Random similarity + off-axis position, 20% missing, 30% fake points. Target >= 90%."""
+    """Random similarity + off-axis position, stars below the photo's limiting magnitude
+    missing (§13.8), 30% fake points. Target >= 90%."""
     params = MatchParams()
     rng = np.random.default_rng(SEED)
     per, top1, top3 = {}, 0, 0
     for con in catalog.select(params.enabled_constellations):
         hits = 0
         for _ in range(N_PER_CLASS):
-            r, _ = _run(catalog, con, rng, params, drop_frac=0.2, extra_frac=0.3)
+            r, _ = _run(catalog, con, rng, params, drop_mode="maglimit", extra_frac=0.3)
             hits += r.abbr == con.abbr
             top3 += con.abbr in [c["abbr"] for c in r.candidates]
         per[con.abbr] = hits / N_PER_CLASS
@@ -78,7 +79,7 @@ def test_true_inliers_found_by_verification(catalog):
     for con in catalog:
         params = replace(MatchParams(), enabled_constellations=(con.abbr,))
         for _ in range(5):
-            r, truth = _run(catalog, con, rng, params)
+            r, truth = _run(catalog, con, rng, params, drop_mode="maglimit")
             correct = sum(truth["star_template_idx"][m["star_idx"]] == m["template_idx"] for m in r.matches)
             ratios.append(correct / max(truth["n_real"], 1))
     print(f"\ncorrect inliers / real stars = {np.mean(ratios):.3f}")

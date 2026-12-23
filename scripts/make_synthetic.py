@@ -7,7 +7,7 @@ random "empty field" images. Writes:
 Every image has its own RNG spawned from --seed, so the set is reproducible.
 
 Usage:
-    python scripts/make_synthetic.py --n-per-class 10 --seed 0 [--n-empty 20] [--drop-mode random]
+    python scripts/make_synthetic.py --n-per-class 10 --seed 0 [--n-empty 20] [--drop-mode maglimit]
 """
 
 from __future__ import annotations
@@ -50,7 +50,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--image-size", type=int, nargs=2, default=(1600, 1067), metavar=("W", "H"))
     ap.add_argument("--drop-frac", type=float, default=0.2)
     ap.add_argument("--extra-frac", type=float, default=0.3)
-    ap.add_argument("--drop-mode", choices=("random", "faintest"), default="random")
+    ap.add_argument("--drop-mode", choices=("random", "faintest", "maglimit"), default="maglimit",
+                    help="which template stars are missing (core.synthetic.make_point_set)")
     ap.add_argument("--psf-sigma", type=float, nargs=2, default=(1.0, 2.0))
     ap.add_argument("--bg-level", type=float, nargs=2, default=(15.0, 45.0))
     ap.add_argument("--bg-gradient", type=float, nargs=2, default=(0.0, 40.0))
